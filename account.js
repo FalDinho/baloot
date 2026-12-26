@@ -31,6 +31,13 @@ self.makeAccount = function (cfg, store) {
   A.save = (name, data) => rpc('save_progress', { p_name: name, p_data: data });
   A.savePic = d => rpc('save_pic', { p_pic: d });
   A.top = () => rpc('top_players');
+  A.league = back => rpc('league', { p_back: back });
+  A.social = (room, show) => rpc('social', { p_room: room, p_show: !!show });
+  A.friendAdd = tag => rpc('friend_add', { p_tag: tag });
+  A.friendSet = (tag, ok) => rpc('friend_set', { p_tag: tag, p_ok: ok });
+  A.friendInvite = (tag, room) => rpc('friend_invite', { p_tag: tag, p_room: room });
+  A.newCode = () => rpc('new_code');
+  A.recover = async (email, code, password) => { if (await call('/rest/v1/rpc/recover', { p_email: email, p_code: code, p_new: password }) !== true) throw Error('البريد أو الرمز غير صحيح. بعد خمس محاولات خاطئة انتظر ساعة.'); };
   A.remove = async () => { await rpc('delete_me'); keep(null); };
   return A;
 };

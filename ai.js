@@ -61,7 +61,7 @@
   }
   /* نسبة فوز المشتري المتوقعة */
   function chance(V, K, N) {
-    const info = known(V), done = V.phase !== 'bid', bt = B.team(K.buyer); let w = 0, m = 0;
+    const info = known(V), done = V.hand.length >= 8, bt = B.team(K.buyer); let w = 0, m = 0;
     for (let i = 0; i < N; i++) {
       const need = [8, 8, 8, 8]; let v = V, inf = info;
       if (!done) { // ورقي ناقص، أكمله من المجهول

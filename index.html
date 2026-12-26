@@ -44,9 +44,9 @@
   <aside id="board" aria-label="المتصدرون والغرف"></aside>
   <nav class="dockbar" aria-label="القائمة">
     <button data-talk="pub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg>الدردشة</button>
-    <button data-metab="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 15v4M8 20h8"/></svg>المتصدرون</button>
-    <button data-metab="badges"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8Z"/></svg>الشارات</button>
-    <button data-metab="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l6-9 4 6 2-3 4 6ZM4 20h16"/></svg>المظهر</button>
+    <button data-open="pals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM2.500 19c0-3.500 2.500-5 6.500-5s6.500 1.500 6.500 5M16 5.500a3 3 0 0 1 0 6M18 14.500c2.500.5 3.500 2 3.500 4.500"/></svg>الأصدقاء<i class="nb" id="palN"></i></button>
+    <button data-open="cup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 15v4M8 20h8"/></svg>الدوري</button>
+    <button data-open="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6ZM9 9V7a3 3 0 0 1 6 0v2"/></svg>المتجر</button>
     <button data-open="cfg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg>الإعدادات</button>
   </nav>
 </main>
@@ -71,7 +71,7 @@
 
 <main id="game" class="scene" hidden>
   <header class="side">
-    <div class="score"><div><span>لنا</span><b id="us">0</b></div><div><span>لهم</span><b id="them">0</b></div><p id="kind"></p></div>
+    <div class="score"><div><span id="usL">لنا</span><b id="us">0</b></div><div><span id="themL">لهم</span><b id="them">0</b></div><p id="kind"></p><p id="eyes" hidden></p></div>
     <button data-open="sheet">النشرة</button>
     <button data-talk="room">الدردشة<i class="n"></i></button>
     <button data-mic="1">الميكروفون</button>
@@ -113,11 +113,15 @@
 <dialog id="rooms"></dialog>
 <dialog id="me"></dialog>
 <dialog id="set"></dialog>
+<dialog id="pals"></dialog>
+<dialog id="cup"></dialog>
+<dialog id="shop"></dialog>
 <dialog id="cfg"></dialog>
 <dialog id="make"></dialog>
 <dialog id="login"></dialog>
 <dialog id="more"></dialog>
 <dialog id="ask"></dialog>
+<dialog id="off"></dialog>
 <dialog id="rules">
   <h2>تعليم البلوت</h2>
   <div class="tabs"><button data-ru="play">كيف تُلعب</button><button data-ru="kind">الصن والحكم</button><button data-ru="count">الحساب</button><button data-ru="qaid">القيد</button></div>
@@ -125,7 +129,7 @@
 <section data-rus="play" hidden>
 <h3>الهدف</h3><p>أربعة لاعبين في فريقين، ومن يقابلك هو شريكك. تُلعب باثنتين وثلاثين ورقة، ويفوز أول فريق يصل إلى 152.</p>
 <h3>أنواع الورق</h3><div class="suits4"><span data-suit="H">هاص</span><span data-suit="D">ديمن</span><span data-suit="S">سبيت</span><span data-suit="C">شيريا</span></div>
-<h3>سير الجولة</h3><ol><li>يوزّع خمس ورقات لكل لاعب، ثم تُكشف ورقة في الوسط.</li><li>يبدأ من على يمين الموزع، ويقول كل لاعب: حكم أو صن أو بس.</li><li>بعد الشراء يكتمل ورق كل لاعب إلى ثمان. المشتري يأخذ الورقة المكشوفة.</li><li>من على يمين الموزع يلعب أول ورقة، والدور عكس عقارب الساعة.</li><li>أقوى ورقة تأخذ الأكلة، وصاحبها يبدأ التي بعدها.</li></ol>
+<h3>سير الجولة</h3><ol><li>يوزّع خمس ورقات لكل لاعب، ثم تُكشف ورقة في الوسط.</li><li>يبدأ من على يمين الموزع، ويقول كل لاعب: حكم أو صن أو بس.</li><li>بعد الشراء يُعرض الدبل، وكل لاعب لا يرى إلا أوراقه الخمس.</li><li>ثم يكتمل ورق كل لاعب إلى ثمان: ثلاث لكل لاعب، والمشتري يأخذ الورقة المكشوفة وورقتين.</li><li>من على يمين الموزع يلعب أول ورقة، والدور عكس عقارب الساعة.</li><li>أقوى ورقة تأخذ الأكلة، وصاحبها يبدأ التي بعدها.</li></ol>
 <h3>الشراء</h3>
     <p>يأخذ كل لاعب خمس ورقات وتُكشف ورقة. الدور الأول: حكم بنوع الورقة المكشوفة، أو صن، أو بس. الأشكل للموزع ومن قبله في الدور الأول، وهو صن تذهب فيه الورقة إلى الشريك. الدور الثاني: حكم بنوع آخر، أو صن. الصن يغلب الحكم، ومن دوره أسبق أولى بالصن.</p>
 <h3>اللعب</h3>
@@ -143,7 +147,7 @@
 <h3>السوا</h3>
     <p>إذا كان الدور لك لتبدأ وكانت كل أوراقك رابحة فقل سوا. تُكشف أوراقك، ويقول الخصم صحيحة أو يقيّد. إذا كانت غير صحيحة خسرت الجولة، وإذا كانت صحيحة خسرها من قيّد.</p>
 <h3>الدبل</h3>
-    <p>في الحكم: دبل، ثري، فور، ثم قهوة تنهي المباراة. المقفول يعني ألا تبدأ بالحكم إلا إذا لم يكن لديك غيره. في الصن: دبل فقط، وهو للفريق الذي لم يتجاوز 100 إذا كان المشتري فوق 100. الفائز في الجولة المدبولة يأخذ الكل. تتضاعف المشاريع مرة واحدة، ولا يتضاعف البلوت.</p>
+    <p>الدبل على الأوراق الخمس الأولى فقط، قبل توزيع الباقي. في الحكم: دبل، ثري، فور، ثم قهوة تنهي المباراة. المقفول يعني ألا تبدأ بالحكم إلا إذا لم يكن لديك غيره. في الصن: دبل فقط، وهو للفريق الذي لم يتجاوز 100 إذا كان المشتري فوق 100. الفائز في الجولة المدبولة يأخذ الكل. تتضاعف المشاريع مرة واحدة، ولا يتضاعف البلوت.</p>
 </section>
 <section data-rus="count" hidden>
 <h3>قوة الورق وأبناطه</h3>

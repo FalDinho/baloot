@@ -11,7 +11,7 @@
   }
   function broker(url, topic, onMsg, onChange) {
     const me = { up: false, dead: false, send(t, body) { if (me.up) { const h = str(t), b = new Uint8Array(h.length + body.length); b.set(h); b.set(body, h.length); me.ws.send(packet(0x30, b)); } } };
-    let wait = 1000, ping, buf = new Uint8Array(0);
+    let wait = 1000, ping, again, buf = new Uint8Array(0);
     function open() {
       if (me.dead) return;
       let ws; try { ws = me.ws = new WebSocket(url, 'mqtt'); } catch { return; }
@@ -30,10 +30,12 @@
           if (type === 3) onMsg(body.slice(2 + body[0] * 256 + body[1]));
         }
       };
-      ws.onclose = () => { clearTimeout(slow); clearInterval(ping); me.up = false; onChange(); if (!me.dead) setTimeout(open, wait = Math.min(wait * 1.7, 15000)); };
+      ws.onclose = () => { clearTimeout(slow); clearInterval(ping); me.up = false; onChange(); if (!me.dead) again = setTimeout(open, wait = Math.min(wait * 1.7, 15000)); };
       ping = setInterval(() => { if (me.up) ws.send(packet(0xC0, [])); }, 25000);
     }
     open();
+    // إعادة فورية بدل انتظار الموعد التالي
+    me.retry = () => { if (!me.dead && !me.up && (!me.ws || me.ws.readyState === 3)) { clearTimeout(again); wait = 1000; open(); } };
     me.close = () => { me.dead = true; if (me.ws) me.ws.close(); };
     return me;
   }
@@ -59,6 +61,7 @@
       const m = new Uint8Array(12 + c.length); m.set(iv); m.set(c, 12);
       list.forEach(b => b.send(base + to, m));
     };
+    net.retry = () => list.forEach(b => b.retry());
     net.close = () => list.forEach(b => b.close());
     return net;
   };

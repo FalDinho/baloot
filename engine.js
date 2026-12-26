@@ -153,14 +153,7 @@
   }
   function contract(G, type, suit, buyer, taker) {
     G.K = { type, suit, buyer, taker, mult: 1, closed: false, gahwa: false };
-    const d = G.deck.slice();
-    for (let p = 0; p < 4; p++) {
-      const s = atPos(G, p), n = s === taker ? 2 : 3;
-      if (s === taker) G.hands[s].push(G.up);
-      G.hands[s].push(...d.splice(0, n));
-    }
-    G.deck = [];
-    if (type === 'hokum') for (let s = 0; s < 4; s++) if (G.hands[s].includes(suit + 'K') && G.hands[s].includes(suit + 'Q')) G.balSeat = s;
+    // الدبل على الخمس الأولى فقط. الباقي يتوزع في beginPlay بعد ما ينتهي
     const t = team(buyer);
     if (type === 'hokum' || (G.scores[t] > 100 && G.scores[1 - t] <= 100)) {
       const q = [0, 1, 2, 3].map(p => atPos(G, p)).filter(s => team(s) !== t);
@@ -192,7 +185,19 @@
     if (a.k === 'gahwa') { K.gahwa = true; say(G, s, 'قهوة!'); beginPlay(G); }
     return true;
   }
-  function beginPlay(G) { G.phase = 'play'; G.turn = atPos(G, 0); }
+  function beginPlay(G) { dealRest(G); G.phase = 'play'; G.turn = atPos(G, 0); }
+  /* ثلاث لكل لاعب، وللمشتري ورقتان مع المكشوفة */
+  function dealRest(G) {
+    if (!G.deck.length) return;   // جلسة محفوظة من نسخة أقدم، أوراقها كاملة
+    const { type, suit, taker } = G.K, d = G.deck.slice();
+    for (let p = 0; p < 4; p++) {
+      const s = atPos(G, p);
+      if (s === taker) G.hands[s].push(G.up);
+      G.hands[s].push(...d.splice(0, s === taker ? 2 : 3));
+    }
+    G.deck = [];
+    if (type === 'hokum') for (let s = 0; s < 4; s++) if (G.hands[s].includes(suit + 'K') && G.hands[s].includes(suit + 'Q')) G.balSeat = s;
+  }
 
   const NAMES = { sra: 'سرا', fifty: 'خمسين', hundred: 'مئة', four: 'أربعمئة' };
   function play(G, s, a) {
