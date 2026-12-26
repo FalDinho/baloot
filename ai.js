@@ -123,10 +123,15 @@
     L.forEach((c, j) => { score[j] -= (B.points(c, K) + (B.isTrump(c, K) ? 5 : 0)) * .02 * (N || 70); });
     return { k: 'play', c: L[score.indexOf(Math.max(...score))], proj };
   }
+  /* يعلن إكة إذا متأكد أن الأكبر منها نزل */
+  function ikka(V, a) {
+    if (!B.canIkka(a.c, V.trick, V.K, V.tricks.length)) return a;
+    return B.ikkaRight([known(V).rest, V.hand], a.c, V.K) ? { ...a, ikka: true } : a;
+  }
   function choose(V) {
     if (V.phase === 'bid') return chooseBid(V);
     if (V.phase === 'double') return chooseDouble(V);
-    if (V.phase === 'play') return sureSawa(V) ? { k: 'sawa' } : choosePlay(V);
+    if (V.phase === 'play') return sureSawa(V) ? { k: 'sawa' } : ikka(V, choosePlay(V));
     return null;
   }
 

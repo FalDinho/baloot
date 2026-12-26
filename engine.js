@@ -56,6 +56,10 @@
   }
   const legal = (hand, trick, K, seat) => hand.filter(c => !violation(c, hand, trick, K, seat));
 
+  /* إكة: في الحكم، من يبدأ بأكبر ورقة باقية من نوعها (غير الإكة والحكم) يعلنها ليعرف شريكه أنه لا يحتاج أن يقطع */
+  const canIkka = (c, trick, K, done) => K.type === 'hokum' && done > 0 && !trick.length && !isTrump(c, K) && c[1] !== 'A';
+  const ikkaRight = (hands, c, K) => !hands.some(h => h.some(x => x[0] === c[0] && power(x, K, c[0]) > power(c, K, c[0])));
+
   /* أفضل مشروعين ما يشتركون بورقة */
   function projectsOf(hand, type) {
     const all = [];
@@ -195,6 +199,8 @@
     if (G.phase !== 'play' || G.turn !== s || !G.hands[s].includes(a.c)) return false;
     const K = G.K, hand = G.hands[s], v = violation(a.c, hand, G.trick, K, s);
     if (v && !G.opts.qaid) return false;
+    const ik = !!a.ikka && canIkka(a.c, G.trick, K, G.tricks.length), ikOk = ik && ikkaRight(G.hands, a.c, K);
+    if (ik && !ikOk && !G.opts.qaid) return false;
     if (!G.tricks.length && Array.isArray(a.proj)) {
       const used = [];
       for (const x of a.proj.slice(0, 2)) {
@@ -209,6 +215,8 @@
       if ((x.type === 'revoke' && a.c[0] === x.led) || (x.type === 'notrump' && t) || (x.type === 'closed' && !t) ||
         (x.type === 'noover' && t && power(a.c, K) > x.best)) x.shown = true;
     }
+    for (const x of G.viol) if (x.type === 'ikka' && !x.shown && a.c[0] === x.led && power(a.c, K, x.led) > x.best) x.shown = true;
+    if (ik) { say(G, s, 'إكة'); if (!ikOk) G.viol.push({ seat: s, type: 'ikka', led: a.c[0], best: power(a.c, K, a.c[0]), shown: false }); }
     if (v) {
       const led = G.trick.length ? G.trick[0].c[0] : null;
       G.viol.push({ seat: s, type: v, led, best: led ? power(winning(G.trick, K).c, K, led) : 0, shown: false });
@@ -281,7 +289,7 @@
     return true;
   }
   function qaid(G, s, a) {
-    if (!G.opts.qaid || !['play', 'trick', 'sawa'].includes(G.phase) || team(s) === team(a.target) || !['revoke', 'notrump', 'noover', 'closed'].includes(a.type)) return false;
+    if (!G.opts.qaid || !['play', 'trick', 'sawa'].includes(G.phase) || team(s) === team(a.target) || !['revoke', 'notrump', 'noover', 'closed', 'ikka'].includes(a.type)) return false;
     const right = G.viol.some(v => v.seat === a.target && v.type === a.type);
     say(G, s, 'قيد!');
     finish(G, { by: s, target: a.target, type: a.type, right, loser: right ? team(a.target) : team(s) });
@@ -356,6 +364,6 @@
     return clone(V);
   }
 
-  const api = { SUITS, SEQ, SUN, TRUMP, NAMES, team, partner, next, pos, fullDeck, shuffle, isTrump, points, power, winning, violation, legal, projectsOf, checkClaim, newMatch, startRound, act, step, nextRound, sawaValid, canSawa, finish, view, clone };
+  const api = { SUITS, SEQ, SUN, TRUMP, NAMES, team, partner, next, pos, fullDeck, shuffle, isTrump, points, power, winning, violation, legal, canIkka, ikkaRight, projectsOf, checkClaim, newMatch, startRound, act, step, nextRound, sawaValid, canSawa, finish, view, clone };
   if (typeof module !== 'undefined') module.exports = api; else root.Baloot = api;
 })(this);

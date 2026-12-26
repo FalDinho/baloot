@@ -6,9 +6,9 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const newId = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x % 31]).join('');
   const BOTS = [['أبو صالح', 'p4'], ['سعيدان', 'p2'], ['أبو نايف', 'p6'], ['الدحمي', 'p9'], ['أبو فهد', 'p1'], ['الأستاذ', 'p3'], ['الملثم', 'p5'], ['الصقار', 'p7'], ['أبو راشد', 'p10'], ['أبو سعود', 'p11'], ['أبو متعب', 'p12']];
-  const drawBots = () => B.shuffle(BOTS.map((_, i) => i)).slice(0, 4);
+  const drawBots = () => B.shuffle(BOTS.map((_, i) => i).filter(i => !S.seats.some(x => x && x.name === BOTS[i][0]))).slice(0, 4);
   const CHAT = ['العب يا صديقي', 'أحسنت!', 'هات الإكة', 'لا تستعجل', 'الله المستعان', 'ركّز معي', 'هذه عليك', 'حظ مبتدئين', 'لعب جميل', 'ماذا فعلت؟'];
-  const VIOL = { revoke: 'لم يتبع النوع وهو لديه', notrump: 'لم يقطع ولديه حكم', noover: 'لم يلعب حكمًا أكبر', closed: 'بدأ بالحكم في المقفول', sawa: 'سوا' };
+  const VIOL = { revoke: 'لم يتبع النوع وهو لديه', notrump: 'لم يقطع ولديه حكم', noover: 'لم يلعب حكمًا أكبر', closed: 'بدأ بالحكم في المقفول', ikka: 'قال إكة وهناك أكبر منها', sawa: 'سوا' };
   const pid = store.get('pid') || newId(12); store.set('pid', pid);
   const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
@@ -85,20 +85,47 @@
     if (S) { const x = S.seats.find(y => y && y.pid === pid); if (x) { x.look = myLook(); tell(); } } else if (net) hi();
   }
   const bar = () => { const l = PG.levelOf(prof.xp), a = PG.needOf(l), b = PG.needOf(l + 1); return Math.min(100, Math.round((prof.xp - a) / (b - a) * 100)); };
-  let meTab = 'look', topList = null, accMode = 'login', accErr = '', busy = false;
+  let meTab = 'look', topList = null, accMode = 'start', accErr = '', busy = false;
   function drawMe() {
-    const lv = PG.levelOf(prof.xp), T = [['badges', 'الشارات'], ['look', 'المظهر'], ['top', 'المتصدرون'], ['acc', 'الحساب']];
+    const lv = PG.levelOf(prof.xp), T = [['badges', 'الشارات'], ['look', 'المظهر'], ['top', 'المتصدرون']];
     const pick = (kind, title, pic) => `<h3>${title}</h3><div class="picks">${PG.KINDS[kind].filter(x => x.id !== 'me' || mine).map(x => { const ok = PG.own(prof, kind, x.id); return `<button data-eq="${kind}:${x.id}" aria-pressed="${prof.eq[kind] === x.id}" ${ok ? '' : 'disabled'}>${pic(x.id)}<span>${x.n}</span>${ok ? '' : `<small>مستوى ${x.lv}</small>`}</button>`; }).join('')}</div>`;
     const body = {
       badges: () => `<p class="stats">${[['الجلسات', prof.matches], ['الفوز', prof.wins], ['الجولات', prof.rounds], ['الكبوت', prof.kab]].map(x => `<span><b>${x[1]}</b>${x[0]}</span>`).join('')}</p><div class="badges">${PG.BADGES.map(b => { const has = prof.badges.includes(b.id); return `<div class="${has ? 'got' : ''}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5 5 7-1 1 7 5 6-5 6-1 7-7-1-5 5-5-5-7 1-1-7-5-6 5-6 1-7 7 1Z"/><path d="M12 20l5.500 6L28.500 14"/></svg><div><b>${b.n}</b><small>${b.how}</small></div></div>`; }).join('')}</div>`,
       look: () => `<div class="up"><label class="file">${mine ? 'تغيير الصورة' : 'رفع صورة'}<input type="file" id="picFile" accept="image/*"></label>${mine ? '<button data-nopic="1">حذف صورتي</button>' : ''}</div><p class="bad" role="alert">${picErr}</p>` + pick('av', 'صورتك', id => `<span class="pfp">${id === 'me' ? img(pics.get(mine.id).url) : avatarSVG(id)}</span>`) + pick('back', 'ظهر أوراقك', id => `<span class="bk">${backSVG().replace('<svg', `<svg class="b${id}"`)}</span>`) + pick('rug', 'الأرضية', id => `<span class="rg r${id}"></span>`) + '<p class="note">يرى صورتك وظهر أوراقك كل من يلعب معك. أما الأرضية فتظهر لك وحدك.</p>',
-      top: () => !acc.ready ? '<p>تظهر قائمة المتصدرين عند تفعيل الحسابات.</p>' : !acc.user ? '<p>سجّل دخولك لترى المتصدرين.</p><button class="main" data-me="acc">الحساب</button>' : !topList ? '<p>جارٍ تحميل القائمة…</p>' : typeof topList === 'string' ? `<p>${esc(topList)}</p>` : `<table><thead><tr><th></th><th>اللاعب</th><th>المستوى</th><th>النقاط</th></tr></thead><tbody>${topList.map((x, i) => `<tr class="${x.me ? 'sum' : ''}"><td>${i + 1}</td><td>${esc(cleanName(x.name))}</td><td>${PG.levelOf(+x.xp || 0)}</td><td>${+x.xp || 0}</td></tr>`).join('') || '<tr><td colspan="4">لا يوجد أحد بعد. كن الأول.</td></tr>'}</tbody></table>`,
-      acc: () => !acc.ready ? '<p>إنجازاتك محفوظة على هذا الجهاز فقط.</p>' : acc.user ? `<p>الحساب الحالي: <b dir="ltr">${esc(acc.user.email)}</b></p><p class="note">${esc(saveMsg || 'تُحفظ إنجازاتك في حسابك بعد كل جولة.')}</p><div class="btns"><button data-out="1">تسجيل الخروج</button><button data-del="1">حذف حسابي</button></div>`
-        : `<p>${accMode === 'login' ? 'سجّل دخولك لاستعادة إنجازاتك.' : 'أنشئ حسابًا يحفظ إنجازاتك وتصل إليها من أي جهاز.'}</p><form id="accForm"><label>البريد الإلكتروني<input name="email" type="email" dir="ltr" autocomplete="email" required></label><label>كلمة المرور<input name="pw" type="password" dir="ltr" minlength="8" autocomplete="${accMode === 'login' ? 'current-password' : 'new-password'}" required></label><p class="bad" role="alert">${esc(accErr)}</p><button class="main" ${busy ? 'disabled' : ''}>${busy ? 'لحظة…' : accMode === 'login' ? 'دخول' : 'إنشاء الحساب'}</button><button type="button" data-accm="1">${accMode === 'login' ? 'ليس لدي حساب' : 'لدي حساب'}</button></form>`
+      top: () => !acc.ready ? '<p>تظهر قائمة المتصدرين عند تفعيل الحسابات.</p>' : !acc.user ? '<p>سجّل دخولك لترى المتصدرين.</p><button class="main" data-lg="start">تسجيل الدخول</button>' : !topList ? '<p>جارٍ تحميل القائمة…</p>' : typeof topList === 'string' ? `<p>${esc(topList)}</p>` : `<table><thead><tr><th></th><th>اللاعب</th><th>المستوى</th><th>النقاط</th></tr></thead><tbody>${topList.map((x, i) => `<tr class="${x.me ? 'sum' : ''}"><td>${i + 1}</td><td>${esc(cleanName(x.name))}</td><td>${PG.levelOf(+x.xp || 0)}</td><td>${+x.xp || 0}</td></tr>`).join('') || '<tr><td colspan="4">لا يوجد أحد بعد. كن الأول.</td></tr>'}</tbody></table>`
     };
     put($('me'), `<div class="mehead"><span class="pfp">${myFace()}</span><div class="t"><h2>${esc(cleanName($('name').value) || 'لاعب')}</h2><b>${PG.titleOf(lv)}، مستوى ${lv}</b><span class="bar"><i style="width:${bar()}%"></i></span><small>${lv >= PG.MAX ? 'وصلت أعلى مستوى' : `باقي ${PG.needOf(lv + 1) - prof.xp} نقطة للمستوى ${lv + 1}`}</small></div></div><div class="tabs">${T.map(t => `<button data-me="${t[0]}" aria-pressed="${meTab === t[0]}">${t[1]}</button>`).join('')}</div><div class="mebody">${body[meTab]()}</div><div class="btns"><button data-close="1">إغلاق</button></div>`);
   }
-  async function loadTop() { topList = null; if (acc.user) { try { topList = await acc.top() || []; } catch (e) { topList = e.message; } if ($('me').open && meTab === 'top') drawMe(); } }
+  async function loadTop() { topList = null; if (acc.user) { try { topList = await acc.top() || []; } catch (e) { topList = e.message; } if ($('me').open && meTab === 'top') drawMe(); } drawBoard(); }
+  const refresh = () => { if ($('me').open) drawMe(); if ($('cfg').open) drawCfg(); if (acc.user && wide()) loadTop(); else { topList = null; drawBoard(); } };
+  /* الدخول وإنشاء الحساب */
+  const ICO = { mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3ZM3 7l9 7 9-7"/></svg>', lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5ZM8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>' };
+  function drawLogin() {
+    const st = accMode === 'start', nw = accMode === 'new';
+    $('login').innerHTML = `<div class="top"><b class="ttl">جلسة بلوت</b></div><div class="in">` + (st
+      ? `<p>أنشئ حسابًا يحفظ نقاطك وشاراتك وصورتك، وتصل إليها من أي جهاز.</p>${acc.ready ? '<button class="go" data-lg="new">إنشاء حساب جديد</button><button data-lg="login">تسجيل الدخول</button>' : ''}<button data-lg="guest">اللعب ضيفًا</button>`
+      : `<div class="hd"><h2>${nw ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}</h2><button type="button" class="x" data-lg="guest" aria-label="إغلاق">&#10005;</button></div><form id="accForm"><label for="lgMail">البريد الإلكتروني</label><span class="fld">${ICO.mail}<input id="lgMail" name="email" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" required></span><label for="lgPw">كلمة المرور</label><span class="fld">${ICO.lock}<input id="lgPw" name="pw" type="password" dir="ltr" minlength="8" autocomplete="${nw ? 'new-password' : 'current-password'}" required></span>${nw ? '<p class="note">8 خانات أو أكثر. احفظها، لأن استعادتها غير متاحة الآن.</p>' : ''}<p class="bad" role="alert">${esc(accErr)}</p><button class="go" ${busy ? 'disabled' : ''}>${busy ? 'لحظة…' : nw ? 'إنشاء الحساب' : 'دخول'}</button><button type="button" data-lg="${nw ? 'login' : 'new'}">${nw ? 'لدي حساب' : 'ليس لدي حساب'}</button></form>`) + '</div>';
+  }
+  /* الإعدادات: تنحفظ على الجهاز */
+  const pref = { shade: true, sawa: false, ready: true, pre: true, buzz: true, say: true, ping: true, ...(store.get('pref') || {}) };
+  const applyPref = () => document.body.classList.toggle('noshade', !pref.shade);
+  function drawCfg() {
+    const sw = (k, t, s) => `<button class="sw" role="switch" data-pf="${k}" aria-checked="${k === 'snd' ? sound : pref[k]}"><span><b>${t}</b><small>${s}</small></span><i></i></button>`, y = $('cfg').scrollTop;
+    $('cfg').innerHTML = `<section class="sec"><h3>التحكم في اللعب</h3>${sw('shade', 'تظليل الأوراق', 'تُعتَّم الأوراق التي لا يصح لعبها') + sw('ready', 'تجهيز الورقة', 'اختر ورقتك قبل دورك وتُلعب تلقائيًا') + sw('pre', 'تجهيز الشراء', 'اختر بس أو حكم أو صن قبل دورك') + sw('sawa', 'تأكيد السوا', 'سؤال قبل إعلان السوا') + sw('buzz', 'الاهتزاز', 'يهتز الجوال عندما يصل دورك')}</section>
+      <section class="sec"><h3>التحكم في الصوت</h3>${sw('snd', 'كل أصوات اللعبة', 'لا يؤثر في أصوات اللاعبين بالميكروفون') + sw('say', 'نطق اللاعبين', 'حكم، صن، بس، والمشاريع') + sw('ping', 'تنبيه الدور', 'نغمة قصيرة عندما يصل دورك')}</section>
+      <section class="sec"><h3>الحساب</h3>${!acc.ready ? '<p>إنجازاتك محفوظة على هذا الجهاز فقط.</p>' : acc.user ? `<p class="mail" dir="ltr">${esc(acc.user.email)}</p><p class="note">${esc(saveMsg || 'تُحفظ إنجازاتك في حسابك بعد كل جولة.')}</p><button data-out="1">تسجيل الخروج</button><button class="red" data-del="1">حذف الحساب</button>` : '<p>أنت تلعب ضيفًا، وإنجازاتك محفوظة على هذا الجهاز فقط.</p><button class="go" data-lg="new">إنشاء حساب جديد</button><button data-lg="login">تسجيل الدخول</button>'}</section>
+      <section class="sec"><h3>المساعدة</h3><button data-open="rules">كيف تُلعب البلوت؟</button><button data-priv="1">الخصوصية</button></section><button class="back" data-close="1">عودة</button>`; $('cfg').scrollTop = y;
+  }
+  /* لوحة الشاشة العريضة: المتصدرون والغرف المفتوحة بجانب زر اللعب */
+  const wide = () => matchMedia('(min-width:1180px) and (min-height:561px)').matches; let cur = '', bTab = 'top';
+  function drawBoard() {
+    if (cur !== 'home' || !wide()) return;
+    const l = [...rooms].filter(([, r]) => Date.now() - r.at < 20000).sort((x, y) => (x[1].n > 3) - (y[1].n > 3) || x[1].st - y[1].st);
+    const top = () => !acc.user ? '<div class="nil"><p>سجّل دخولك لترى ترتيبك بين المتصدرين.</p><button class="go" data-lg="start">تسجيل الدخول</button></div>' : !topList ? '<p class="nil">جارٍ تحميل القائمة…</p>' : typeof topList === 'string' ? `<p class="nil">${esc(topList)}</p>` : topList.map((x, i) => `<div class="rw${x.me ? ' me' : ''}"><i>${i + 1}</i><b>${esc(cleanName(x.name))}</b><small>مستوى ${PG.levelOf(+x.xp || 0)}</small><em>${+x.xp || 0}</em></div>`).join('') || '<p class="nil">لا يوجد أحد بعد. كن الأول.</p>';
+    const two = (r, i) => `<span class="tm"><small>${i ? 'الفريق الثاني' : 'الفريق الأول'}</small><span>${[i, i + 2].map(s => `<i>${avatarSVG(r.f[s] || 'seat')}</i>`).join('')}</span></span>`;
+    const rms = () => l.map(([k, r]) => `<div class="rc"><b>${esc(r.nm || 'جلسة ' + r.h)}</b><p>${r.q ? 'لعب حر' : 'لعب محدود'}، ${r.v ? 'صوت وكتابة' : 'كتابة فقط'}</p><div>${two(r, 0)}<span class="md">${r.sc ? `<em dir="rtl"><span>${r.sc[0]}</span><span>${r.sc[1]}</span></em>` : `<small>${r.n} من 4</small>`}<button data-room="${k}" ${r.n > 3 ? 'disabled' : ''}>${r.n > 3 ? 'مكتملة' : 'دخول'}</button></span>${two(r, 1)}</div></div>`).join('') || '<div class="nil"><p>لا توجد غرف عامة الآن.</p><button class="go" data-newroom="1">أنشئ غرفة</button></div>';
+    put($('board'), `<div class="lst">${bTab === 'top' ? top() : rms()}</div><div class="tabs"><button data-bt="top" aria-pressed="${bTab === 'top'}">المتصدرون</button><button data-bt="rooms" aria-pressed="${bTab === 'rooms'}">الغرف المفتوحة${l.length ? ` (${l.length})` : ''}</button></div>`);
+  }
   /* نقاط الجولة، تنحسب مرة وحدة لكل جولة */
   function gain(g) {
     const me = P.seats[P.me], mate = P.seats[(P.me + 2) % 4], people = P.seats.filter((x, i) => !x.bot && i !== P.me).length;
@@ -284,9 +311,9 @@
     memo.delete($('ask')); $('ask').innerHTML = `<h2>هل تنتقل إلى صفحة أخرى؟</h2><p>يوجد طلب دخول باسمك من جهاز أو متصفح آخر.</p><div class="btns"><button data-give="${esc(p)}">هذا أنا، انقلني</button><button class="main" data-deny="${esc(p)}">لست أنا</button></div>`;
     $('ask').showModal();
   }
-  async function openRoom(old) {
+  async function openRoom(old, o) {
     if (!solo) { tabs.postMessage(code); if (old) { await new Promise(r => setTimeout(r, 200)); const z = store.get('host'); if (z && z.code === code) old = z; } }
-    S = old || { ep: newId(4), v: 1, code, host: pid, seats: [{ pid, name: myName(), on: true, auto: false, u: newId(6), look: myLook() }, null, null, null], started: false, G: null, swap: null, opts: { time: 15, qaid: true, voice: true, pub: store.get('pub') !== false } };
+    S = old || { ep: newId(4), v: 1, code, host: pid, seats: [{ pid, name: myName(), on: true, auto: false, u: newId(6), look: myLook() }, null, null, null], started: false, G: null, swap: null, opts: { time: 15, qaid: true, voice: true, pub: store.get('pub') !== false, ...(solo ? {} : o || {}) } };
     if (S.G && !S.G.claims) { S.G = null; S.started = false; }   // جلسة محفوظة من نسخة أقدم
     if (!Array.isArray(S.bots) || S.bots.length !== 4) S.bots = drawBots();
     S.opts.time = 15;
@@ -411,7 +438,7 @@
     if (d.t === 'chat') { if (pubMsg(d)) drawTalk(); }
     else if (d.t === 'ask') { if (S && S.opts.pub) advert(true); if (d.p !== gid && pubLog.length) { clearTimeout(histT); histT = setTimeout(() => pub.send('all', { t: 'hist', to: d.p, l: pubLog.slice(-25) }), Math.random() * 1200); } }
     else if (d.t === 'hist') { clearTimeout(histT); if (d.to === gid && Array.isArray(d.l)) { pubLog = [...d.l.slice(-25).map(m => pubMsg(m, true)).filter(Boolean), ...pubLog]; drawTalk(); } }
-    else if (d.t === 'room' && /^[A-Z0-9]{6}$/.test(d.c)) { if (rooms.size < 200 || rooms.has(d.c)) rooms.set(d.c, { h: cleanName(d.h) || 'لاعب', n: Math.min(4, Math.max(1, d.n | 0)), st: !!d.st, v: !!d.v, f: [0, 1, 2, 3].map(i => Array.isArray(d.f) ? String(d.f[i] || '').slice(0, 8) : i < d.n ? 'avatar' : ''), at: Date.now() }); drawRooms(); }
+    else if (d.t === 'room' && /^[A-Z0-9]{6}$/.test(d.c)) { if (rooms.size < 200 || rooms.has(d.c)) rooms.set(d.c, { h: cleanName(d.h) || 'لاعب', n: Math.min(4, Math.max(1, d.n | 0)), st: !!d.st, v: !!d.v, q: d.q !== false, nm: cleanText(d.nm).slice(0, 20), sc: Array.isArray(d.sc) ? [0, 1].map(i => Math.max(0, Math.min(999, d.sc[i] | 0))) : null, f: [0, 1, 2, 3].map(i => Array.isArray(d.f) ? String(d.f[i] || '').slice(0, 8) : i < d.n ? 'avatar' : ''), at: Date.now() }); drawRooms(); }
     else if (d.t === 'gone') { rooms.delete(d.c); drawRooms(); }
   }
   /* غرفتي تنعرض للناس إذا خليتها عامة بس */
@@ -420,17 +447,17 @@
     if (!S.opts.pub) { if (adOn && pub) pub.send('all', { t: 'gone', c: code }); adOn = false; return; }
     if (!pub) goPublic(); if (!pub.up || (!now && Date.now() - adAt < 5000)) return;
     adAt = Date.now(); adOn = true;
-    pub.send('all', { t: 'room', c: code, h: S.seats.find(x => x && x.pid === S.host).name, n: S.seats.filter(Boolean).length, st: S.started, v: S.opts.voice, f: S.seats.map((x, i) => x ? x.look && x.look.av || 'avatar' : S.started ? BOTS[S.bots[i]][1] : '') });
+    pub.send('all', { t: 'room', c: code, h: S.seats.find(x => x && x.pid === S.host).name, n: S.seats.filter(Boolean).length, st: S.started, v: S.opts.voice, nm: S.opts.name || '', q: S.opts.qaid, sc: S.G ? S.G.scores : null, f: S.seats.map((x, i) => x ? x.look && x.look.av || 'avatar' : S.started ? BOTS[S.bots[i]][1] : '') });
   }
   const ROOMS = ['room1', 'room2', 'room3', 'room4'].filter(n => self.BALOOT_PACK.images.includes(n));
   const roomPic = c => { const k = [...c].reduce((a, x) => a + x.charCodeAt(0), 0); return ROOMS.length ? `" style="background-image:url(${BALOOT_PACK.dir}${ROOMS[k % ROOMS.length]}.${BALOOT_PACK.ext})` : ' r' + k % 4; };
   function drawRooms() {
-    if (!$('rooms').open) return;
+    drawBoard(); if (!$('rooms').open) return;
     for (const [c, r] of rooms) if (Date.now() - r.at > 20000) rooms.delete(c);
     const l = [...rooms].sort((a, b) => (a[1].n > 3) - (b[1].n > 3) || a[1].st - b[1].st);
     // شبكة 4×4: طاولات مفتوحة، ثم طاولات فاضية تكمل الشبكة
     const face = f => `<i>${avatarSVG(f || 'seat')}</i>`, wait = !l.length && !(pub && pub.up && Date.now() - pubAsked > 6000);
-    const tiles = l.map(([c, r]) => { const here = P && c === code, full = r.n > 3; return `<button class="tile" data-room="${c}" ${full || P ? 'disabled' : ''} aria-label="غرفة ${esc(r.h)}، ${r.n} من 4"><span class="pic${roomPic(c)}">${r.f.map(face).join('')}</span><b>${esc(r.h)}</b><span class="ln"><small>${r.n} من 4<s>، ${r.v ? 'صوت' : 'كتابة'}</s></small><em class="${here || full ? '' : r.st ? 'st' : 'go'}">${here ? 'غرفتك' : full ? 'مكتملة' : r.st ? 'يلعبون' : 'دخول'}</em></span></button>`; });
+    const tiles = l.map(([c, r]) => { const here = P && c === code, full = r.n > 3; return `<button class="tile" data-room="${c}" ${full || P ? 'disabled' : ''} aria-label="غرفة ${esc(r.h)}، ${r.n} من 4"><span class="pic${roomPic(c)}">${r.f.map(face).join('')}</span><b>${esc(r.nm || r.h)}</b><span class="ln"><small>${r.n} من 4<s>، ${r.v ? 'صوت' : 'كتابة'}</s></small><em class="${here || full ? '' : r.st ? 'st' : 'go'}">${here ? 'غرفتك' : full ? 'مكتملة' : r.st ? 'يلعبون' : 'دخول'}</em></span></button>`; });
     if (!P) tiles.push('<button class="tile new" data-newroom="1"><span class="pic"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 14V46M14 30H46" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></span><b>أنشئ غرفة</b></button>');
     while (tiles.length < 16 || tiles.length % 4) tiles.push('<div class="tile off" aria-hidden="true"><span class="pic"></span></div>');
     put($('rooms'), `<header><h2>الغرف المفتوحة</h2><form method="dialog"><button>إغلاق</button></form></header><p>${wait ? 'جارٍ البحث عن الغرف…' : l.length ? 'اضغط على الطاولة لتدخلها.' : 'لا توجد غرف عامة الآن. الغرفة الخاصة تدخلها بالرابط أو الرمز.'}</p><div class="tables">${tiles.join('')}</div>`);
@@ -488,7 +515,11 @@
   /* ================= الواجهة ================= */
   const memo = new WeakMap();
   const put = (el, h) => { if (memo.get(el) !== h) { memo.set(el, h); el.innerHTML = h; return true; } return false; };
-  const show = id => { for (const x of ['home', 'lobby', 'game']) $(x).hidden = x !== id; };
+  const show = id => {
+    const was = cur; cur = id; for (const x of ['home', 'lobby', 'game']) $(x).hidden = x !== id; if (was === id) return;
+    if (id === 'home') setTimeout(() => { if (cur !== 'home' || !wide()) return; if (!tab) talk('pub'); if (acc.user && !topList) loadTop(); drawBoard(); });
+    else if (was === 'home' && tab === 'pub') talk(null);
+  };
   const say = t => { $('homeErr').textContent = t; };
   const myName = () => cleanName($('name').value) || 'لاعب';
   let toastT = 0, toastS = '';
@@ -531,7 +562,7 @@
   /* نطق الكلمة: ملف مسجل باسم الكلمة في pack.js إذا موجود، وإلا الصوت العربي في الجهاز، وإذا ما فيه تكفي الفقاعة */
   const SAID = { 'بس': 'بَسّ', 'حكم': 'حُكُم', 'صن': 'صَنّ', 'أشكل': 'أَشْكَل', 'قبلك': 'قَبْلَك', 'ولا': 'وَلا', 'أكّدت الحكم': 'حُكُم' };
   function speak(t) {
-    if (!sound) return; if (files[t]) return sfx(t);
+    if (!sound || !pref.say) return; if (files[t]) return sfx(t);
     try {
       const Y = self.speechSynthesis, v = Y && Y.getVoices().filter(x => /^ar/i.test(x.lang)).sort((x, y) => /SA/i.test(y.lang) - /SA/i.test(x.lang))[0]; if (!v) return;
       if (Y.pending) Y.cancel();
@@ -567,7 +598,7 @@
     put($('swap'), !s ? '<p>اختاروا الفرق<small>اضغط على مكان لتجلس فيه، ومن يقابلك هو شريكك. المكان الفارغ يلعب فيه الكمبيوتر.</small></p>' : s.to === P.me ? `<span>${esc(P.seats[s.from].name)} يريد تبديل مكانه معك</span><button data-swap="1">موافق</button><button data-swap="">لا</button>`
       : s.from === P.me ? `<span>في انتظار موافقة ${esc(P.seats[s.to].name)}</span><button data-act="unswap">إلغاء</button>` : `<span>${esc(P.seats[s.from].name)} طلب التبديل مع ${esc(P.seats[s.to].name)}</span>`);
     const O = P.opts;
-    put($('opts'), `<p>${[solo ? '' : O.pub ? 'غرفة عامة' : 'غرفة خاصة', solo ? '' : O.voice ? 'صوت وكتابة' : 'كتابة فقط', O.time + ' ثانية للدور', O.qaid ? 'القيد مفعّل' : 'بلا قيد'].filter(Boolean).join('، ')}</p>${solo ? '' : `<button data-do='{"k":"opts","pub":${!O.pub}}'>${O.pub ? 'اجعلها خاصة' : 'اجعلها عامة'}</button>`}`);
+    put($('opts'), `<p>${[esc(O.name || ''), solo ? '' : O.pub ? 'غرفة عامة' : 'غرفة خاصة', solo ? '' : O.voice ? 'صوت وكتابة' : 'كتابة فقط', O.time + ' ثانية للدور', O.qaid ? 'لعب حر' : 'لعب محدود'].filter(Boolean).join('، ')}</p>${solo ? '' : `<button data-do='{"k":"opts","pub":${!O.pub}}'>${O.pub ? 'اجعلها خاصة' : 'اجعلها عامة'}</button>`}`);
     put($('lobbyBtns'), `<button class="main" data-act="start">ابدأ اللعب</button><button data-act="draw">قرعة الفرق</button><button data-open="set">الإعدادات</button>`);
   }
 
@@ -585,7 +616,7 @@
   function game(first) {
     const g = P.g, me = P.me, rel = s => (s - me + 4) % 4, K = g.K, mt = B.team(me), mine = myTurn(g);
     const key = [g.rounds.length, g.phase, g.turn, g.tricks.length, g.trick.length, g.b && g.b.mode, g.b && g.b.r].join();
-    if (key !== ui.key) { ui.tip = null; ui.why = ''; ui.key = key; if (!g.tricks.length && !g.trick.length && g.phase === 'bid') { ui.auto = false; ui.gain = null; ui.claims = []; ui.pick.clear(); ui.note = ''; ui.tray = false; } }
+    if (key !== ui.key) { ui.tip = null; ui.why = ''; ui.key = key; ui.ikka = false; if (!g.tricks.length && !g.trick.length && g.phase === 'bid') { ui.auto = false; ui.gain = null; ui.claims = []; ui.pre = null; ui.pick.clear(); ui.note = ''; ui.tray = false; } }
     $('us').textContent = g.scores[mt]; $('them').textContent = g.scores[1 - mt];
     put($('kind'), K ? (K.type === 'sun' ? 'صن' : 'حكم ' + suitTxt(K.suit)) + (K.gahwa ? ' قهوة' : MULT[K.mult]) + (K.closed ? ' مقفول' : '') + ' · ' + esc(P.seats[K.buyer].name) : g.b.r === 1 ? 'الدور الأول' : 'الدور الثاني');
 
@@ -620,7 +651,7 @@
     const early = g.phase === 'play' && !g.tricks.length && !tr.some(x => x.s === me) && !!g.hand.length; if (!early) ui.tray = false;
     const pick = ui.tray, held = new Set(ui.claims.flatMap(x => x.cards));
     const hand = sortHand(g.hand, K), canPlay = mine && g.phase === 'play', ok = canPlay ? B.legal(g.hand, tr, K, me) : hand, mid = (hand.length - 1) / 2;
-    const au0 = P.seats[me].auto, canReady = !canPlay && !au0 && !pick && ['play', 'trick'].includes(g.phase);
+    const au0 = P.seats[me].auto, canReady = pref.ready && !canPlay && !au0 && !pick && ['play', 'trick'].includes(g.phase);
     if (ui.ready && (au0 || !hand.includes(ui.ready) || !['play', 'trick'].includes(g.phase))) ui.ready = null;
     if (ui.ready && canPlay && !pick) {
       if (!ok.includes(ui.ready)) { ui.ready = null; toast('ورقتك الجاهزة لا تناسب هذه الأكلة. اختر غيرها'); }
@@ -628,13 +659,19 @@
     }
     $('hand').className = canPlay || pick || canReady ? 'go' : '';
     put($('hand'), hand.map((c, i) => `<button data-c="${c}" style="--d:${i - mid}" aria-label="${AI.cardName(c)}" ${pick ? `aria-pressed="${ui.pick.has(c) || held.has(c)}"` : ''} class="${pick || ok.includes(c) ? '' : 'no'}${ui.tip === c && !pick ? ' tip' : ''}${ui.ready === c ? ' ready' : ''}${early && held.has(c) ? ' held' : pick && ui.pick.has(c) ? ' pick' : ''}">${cardSVG(c)}</button>`).join(''));
+    if (ui.pre && (g.phase !== 'bid' || ui.pre === 'hokum' && g.b.r > 1)) ui.pre = null;
+    if (ui.pre && mine) {
+      const o = g.bids.find(x => x.k === ui.pre && (x.k === 'pass' || g.b.mode === 'normal')); ui.pre = null;
+      if (o) setTimeout(() => { const q = P && P.g; if (q && q.phase === 'bid' && myTurn(q) && q.bids.some(x => x.k === o.k && x.suit === o.suit)) act(o); }, 500);
+    }
     panel(g, mine, tr);
 
     const acts = !$('panel').innerHTML; $('acts').hidden = !acts;
     $('qaidBtn').hidden = !P.opts.qaid; $('qaidBtn').disabled = !['play', 'trick', 'sawa'].includes(g.phase);
+    $('ikkaBtn').hidden = !(mine && g.phase === 'play' && g.hand.some(c => B.canIkka(c, tr, K, g.tricks.length))); $('ikkaBtn').setAttribute('aria-pressed', !!ui.ikka);
     $('sawaBtn').disabled = !(mine && B.canSawa(g, me)); $('hintBtn').disabled = !mine;
     const au = P.seats[me].auto; if (au) ui.auto = true; $('autoBtn').className = au ? 'on' : ''; $('autoBtn').textContent = au ? 'سألعب بنفسي' : 'العب بدلًا مني';
-    if (mine && !ui.turn) beep(620, .22, .14); ui.turn = mine;
+    if (mine && !ui.turn) { if (pref.ping) beep(620, .22, .14); if (pref.buzz && navigator.vibrate) try { navigator.vibrate(60); } catch { /* غير مدعوم */ } } ui.turn = mine;
     const en = P.end ? P.seats.find(x => x.u === P.end) : null;
     put($('end'), !en ? '' : en === P.seats[me] ? '<span>في انتظار موافقة لاعب على تغيير الفرق</span><button data-act="unend">إلغاء</button>' : `<span>${esc(en.name)} يريد تغيير الفرق، وستنتهي الجلسة</span><button data-agree="1">موافق</button><button data-agree="">متابعة اللعب</button>`);
     results(g, mt);
@@ -652,7 +689,12 @@
     } else if (mine && g.phase === 'bid') { m = why || (g.b.mode === 'over' ? `<p>${esc(P.seats[g.b.hok.by].name)} اشترى حكم. هل تأخذها صن؟</p>` : g.b.mode === 'pri' ? `<p>${esc(P.seats[g.b.sun.by].name)} اشترى صن، ولك الأولوية</p>` : g.b.mode === 'confirm' ? '<p>أكّد الحكم أو حوّله إلى صن</p>' : ''); h = btns(g.bids); }
     else if (mine && g.phase === 'double') { m = why || `<p>${g.d.stage ? 'أعلن الخصم الدبل، هل ترفع؟' : 'هل تعلن الدبل على المشتري؟'}</p>`; h = btns(g.dbls); }
     else if (mine) m = why;
+    else if (pref.pre && g.phase === 'bid' && (g.b.mode === 'normal' || g.b.q.includes(P.me)) &&!pending && !P.seats[P.me].auto) {
+      h = [['pass', 'بس'], ...(g.b.r === 1 && g.b.mode === 'normal' ? [['hokum', 'حكم ' + suitTxt(g.up[0])]] : []), ...(g.b.mode === 'normal' ? [['sun', 'صن']] : [])].map(([k, t]) => `<button class="pre" data-pre="${k}" aria-pressed="${ui.pre === k}">${t}</button>`).join('');
+      m = `<p>${ui.pre ? 'قرارك جاهز ويُعلن عند دورك. اضغطه للإلغاء' : 'يمكنك تجهيز قرارك قبل دورك'}</p>`;
+    }
     if (first && !h && !ui.why) m = ui.tray ? `<p>${ui.pick.size ? `حددت ${ui.pick.size}، والآن اضغط نوع المشروع` : ui.claims.length > 1 ? 'أعلنت مشروعين. اضغط على النوع لإلغائه' : 'اضغط على أوراق المشروع في يدك'}</p>` : ui.note ? `<p>${ui.note}</p>` : m;
+    if (ui.ikka && mine) m = '<p>اضغط الورقة التي تعلن عليها إكة. إذا بقي أكبر منها فللخصم أن يقيّدك</p>';
     if (P.seats[P.me].afk) m = '<p>أنت غائب والكمبيوتر يلعب بدلًا منك. اضغط «سألعب بنفسي» قبل نهاية الجولة حتى لا تخرج من الجلسة</p>';
     if (ui.ready && !m && !h) m = '<p>ورقتك جاهزة وتُلعب عند دورك. اضغطها للإلغاء</p>';
     if (first && ui.tray) tray = ['sra', 'fifty', 'hundred', 'four'].map(k => {
@@ -679,27 +721,52 @@
     if (R.kab !== null || R.qaid) sfx('boom'); else if (us && files.win) sfx('win'); else beep(us ? 780 : 240, .4, .15);
   }
 
+  /* الدروس وتمارين القيد. كل تمرين: من لعب وماذا لعب بالترتيب */
+  let ruTab = 'play', qz = { i: 0, pick: null };
+  const WHO = ['أنت', 'يمينك', 'شريكك', 'يسارك'], Qx = { ...VIOL, sawa: 'السوا غير صحيحة', none: 'لا توجد مخالفة' };
+  const QUIZ = [
+    { k: 'صن', t: [[0, 'SA', 'SK', 'SQ', 'H9'], [0, 'SJ', 'S8', 'S7', 'ST']], q: 'ما مخالفة من على يسارك؟', a: 'revoke', o: ['revoke', 'none', 'notrump'], w: 'رمى تسعة هاص في الأكلة الأولى، ثم ظهرت معه عشرة سبيت.' },
+    { k: 'حكم هاص', t: [[0, 'CA', 'C7', 'C8', 'H7'], [3, 'CQ', 'CJ', 'CK', 'D7']], q: 'ما مخالفة من على يسارك؟', a: 'revoke', o: ['noover', 'revoke', 'none'], w: 'قطع الشيريا بالحكم، ثم بدأ ببنت الشيريا، فكانت عنده وقتها.' },
+    { k: 'حكم سبيت', t: [[0, 'DA', 'DK', 'D7', 'C8'], [0, 'DT', 'D8', 'D9', 'S9']], q: 'ما مخالفة من على يسارك؟', a: 'notrump', o: ['notrump', 'revoke', 'none'], w: 'ليس عنده ديمن والأكلة لك، فكان عليه أن يقطع بالسبيت، ثم ظهر الحكم معه.' },
+    { k: 'حكم هاص', t: [[0, 'HA', 'H7', 'H8', 'HQ'], [0, 'HK', 'C7', 'S7', 'HJ']], q: 'ما مخالفة من على يسارك؟', a: 'noover', o: ['none', 'notrump', 'noover'], w: 'لعب البنت تحت الإكة، ومعه ولد الحكم وهو أكبر منها.' },
+    { k: 'حكم شيريا مقفول', t: [[3, 'C9', 'C7', 'C8', 'CT'], [3, 'D7', 'DA', 'D8', 'D9']], q: 'ما مخالفة من على يسارك؟', a: 'closed', o: ['closed', 'none', 'revoke'], w: 'بدأ بالحكم واللعب مقفول، ثم ظهر معه ديمن كان يمكنه أن يبدأ به.' },
+    { k: 'صن', t: [], h: ['HA', 'DA', 'SK'], q: 'خصمك قال سوا وكشف هذا الورق، ومعك إكة سبيت. ما الحكم؟', a: 'sawa', o: ['none', 'sawa'], w: 'إكة السبيت معك تأخذ الشايب، فلن يأخذ كل الباقي.' },
+    { k: 'حكم سبيت', t: [[1, 'HT', 'H7', 'H8', 'HA']], q: 'من على يمينك بدأ بعشرة هاص وقال إكة. ما الحكم؟', a: 'ikka', o: ['ikka', 'none', 'closed'], w: 'إكة الهاص لم تكن قد نزلت، فالعشرة ليست أكبر ورقة باقية.' },
+    { k: 'حكم ديمن', t: [[0, 'H9', 'HA', 'H7', 'S8'], [0, 'HT', 'H8', 'HK', 'D9']], q: 'هل خالف من على يسارك؟', a: 'none', o: ['notrump', 'none', 'noover'], w: 'كانت الأكلة الأولى لشريكه، فلا يلزمه أن يقطع.' }
+  ];
+  function drawRules() {
+    const box = $('rules'); box.querySelectorAll('[data-ru]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ru === ruTab));
+    box.querySelectorAll('[data-rus]').forEach(x => { x.hidden = x.dataset.rus !== ruTab; });
+    box.querySelectorAll('[data-cards]').forEach(x => { x.innerHTML = x.dataset.cards.split(' ').reverse().map(cardSVG).join(''); delete x.dataset.cards; });
+    box.querySelectorAll('[data-suit]').forEach(x => { x.insertAdjacentHTML('afterbegin', suitSVG(x.dataset.suit)); delete x.dataset.suit; });
+    const q = QUIZ[qz.i], done = qz.pick !== null;
+    put($('quiz'), `<p class="big">${q.k}<small>${qz.i + 1} من ${QUIZ.length}</small></p>${q.h ? `<div class="cards">${q.h.map(cardSVG).join('')}</div>` : ''}${q.t.map(([s, ...l]) => `<div class="tk">${l.map((x, i) => `<span>${cardSVG(x)}<small>${WHO[(s + i) % 4]}</small></span>`).join('')}</div>`).join('')}<p>${q.q}</p><div class="grid">${q.o.map(x => `<button data-qz="${x}" class="${done ? x === q.a ? 'yes' : x === qz.pick ? 'nope' : '' : ''}" ${done ? 'disabled' : ''}>${Qx[x]}</button>`).join('')}</div>${done ? `<p role="status"><b>${qz.pick === q.a ? 'إجابة صحيحة.' : 'إجابة خاطئة.'}</b> ${q.w}</p><button class="main" data-qzn="1">${qz.i === QUIZ.length - 1 ? 'إعادة التمارين' : 'التمرين التالي'}</button>` : ''}`);
+  }
   const open = {
-    rules() { }, me() { accErr = ''; drawMe(); if (meTab === 'top') loadTop(); }, rooms() { goPublic(); setTimeout(drawRooms); },
+    rules() { drawRules(); }, me() { accErr = ''; drawMe(); if (meTab === 'top') loadTop(); }, rooms() { goPublic(); setTimeout(drawRooms); }, cfg() { drawCfg(); }, login() { accErr = ''; drawLogin(); },
     set() {
       const O = P.opts, sel = (id, t, l, v) => `<label>${t}<select id="${id}">${l.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-      $('set').innerHTML = `<h2>إعدادات الغرفة</h2>${solo ? '' : sel('oPub', 'من يمكنه الدخول؟', [['', 'خاصة: بالرابط أو الرمز'], ['1', 'عامة: تظهر في الغرف المفتوحة']], O.pub ? '1' : '') + sel('oVoice', 'الكلام', [['1', 'صوت وكتابة'], ['', 'كتابة فقط بلا ميكروفونات']], O.voice ? '1' : '')}${sel('oQaid', 'القيد', [['1', 'مفعّل'], ['', 'معطّل: تُمنع المخالفة']], O.qaid ? '1' : '')}<form method="dialog"><button class="main">تم</button></form>`; skin($('set'));
+      $('set').innerHTML = `<h2>إعدادات الغرفة</h2>${solo ? '' : sel('oPub', 'من يمكنه الدخول؟', [['', 'خاصة: بالرابط أو الرمز'], ['1', 'عامة: تظهر في الغرف المفتوحة']], O.pub ? '1' : '') + sel('oVoice', 'الكلام', [['1', 'صوت وكتابة'], ['', 'كتابة فقط بلا ميكروفونات']], O.voice ? '1' : '')}${sel('oQaid', 'نوع اللعب', [['1', 'لعب حر: يمكن القيد'], ['', 'لعب محدود: تُمنع المخالفة']], O.qaid ? '1' : '')}<form method="dialog"><button class="main">تم</button></form>`; skin($('set'));
     },
     sheet() {
       const g = P.g, u = B.team(P.me), s = [0, 0];
       $('sheet').innerHTML = `<h2>النشرة</h2><table><thead><tr><th>الجولة</th><th>لنا</th><th>لهم</th></tr></thead><tbody>${g.rounds.map(r => { s[0] += r.pts[u]; s[1] += r.pts[1 - u]; return `<tr><td>${r.type === 'sun' ? 'صن' : 'حكم'}${MULT[r.mult]}${r.qaid ? '، قيد' : r.kab ? '، كبوت' : ''}</td><td>${r.pts[u]}</td><td>${r.pts[1 - u]}</td></tr>`; }).join('') || '<tr><td colspan="3">لم تنتهِ أي جولة بعد</td></tr>'}<tr class="sum"><td>المجموع</td><td>${g.scores[u]}</td><td>${g.scores[1 - u]}</td></tr></tbody></table>${g.tricks.length ? `<h3>آخر أكلة</h3><div class="cards">${g.tricks[g.tricks.length - 1].cards.map(p => cardSVG(p.c)).join('')}</div>` : ''}<p class="note">الفوز من 152.</p><form method="dialog"><button>إغلاق</button></form>`;
     },
     more() {
-      $('more').innerHTML = `<h2>المزيد</h2>${solo ? '' : `<p>رمز الغرفة: <b dir="ltr">${code}</b></p>`}<div class="grid">${solo ? '' : '<button data-copy="1">نسخ الرابط</button>'}<button data-open="me">ملفي</button><button data-open="rules">القوانين</button><button data-snd="1">${sound ? 'إيقاف أصوات اللعبة' : 'تشغيل أصوات اللعبة'}</button><button data-act="lobby">تغيير الفرق</button><button data-quit="1">خروج</button></div>${P.host === P.me ? '<p class="note">أبقِ صفحتك مفتوحة، لأن اللعبة تعمل من جهازك.</p>' : ''}<form method="dialog"><button>إغلاق</button></form>`;
+      $('more').innerHTML = `<h2>المزيد</h2>${solo ? '' : `<p>رمز الغرفة: <b dir="ltr">${code}</b></p>`}<div class="grid">${solo ? '' : '<button data-copy="1">نسخ الرابط</button>'}<button data-open="me">ملفي</button><button data-open="rules">القوانين</button><button data-open="cfg">الإعدادات</button><button data-act="lobby">تغيير الفرق</button><button data-quit="1">خروج</button></div>${P.host === P.me ? '<p class="note">أبقِ صفحتك مفتوحة، لأن اللعبة تعمل من جهازك.</p>' : ''}<form method="dialog"><button>إغلاق</button></form>`;
     }
   };
   let qd = { target: null, type: null };
   function qaidDialog() {
     const foes = [B.next(P.me), (P.me + 3) % 4];
-    $('qaid').innerHTML = `<h2>قيد</h2><p>من المخالف؟</p><div class="grid">${foes.map(i => `<button data-qt="${i}" class="${qd.target === i ? 'on' : ''}">${esc(P.seats[i].name)}</button>`).join('')}</div><h3>ما المخالفة؟</h3><div class="grid">${['revoke', 'notrump', 'noover', 'closed'].filter(k => k === 'revoke' || P.g.K.type === 'hokum').map(k => `<button data-qk="${k}" class="${qd.type === k ? 'on' : ''}">${VIOL[k]}</button>`).join('')}</div><p class="note">إذا كان القيد خاطئًا ذهبت الجولة لهم.</p><div class="btns"><button class="main" data-q="1" ${qd.target === null || !qd.type ? 'disabled' : ''}>قيد</button><button data-close="1">تراجع</button></div>`;
+    $('qaid').innerHTML = `<h2>قيد</h2><p>من المخالف؟</p><div class="grid">${foes.map(i => `<button data-qt="${i}" class="${qd.target === i ? 'on' : ''}">${esc(P.seats[i].name)}</button>`).join('')}</div><h3>ما المخالفة؟</h3><div class="grid">${['revoke', 'notrump', 'noover', 'closed', 'ikka'].filter(k => k === 'revoke' || P.g.K.type === 'hokum').map(k => `<button data-qk="${k}" class="${qd.type === k ? 'on' : ''}">${VIOL[k]}</button>`).join('')}</div><p class="note">إذا كان القيد خاطئًا ذهبت الجولة لهم.</p><div class="btns"><button class="main" data-q="1" ${qd.target === null || !qd.type ? 'disabled' : ''}>قيد</button><button data-close="1">تراجع</button></div>`;
     if (!$('qaid').open) $('qaid').showModal();
   }
-  function playCard(c) { act({ k: 'play', c, proj: P.g.tricks.length ? undefined : ui.claims }); }
+  function playCard(c) {
+    const g = P.g, ik = !!ui.ikka;
+    if (ik && !B.canIkka(c, g.trick, g.K, g.tricks.length)) return toast('تُقال إكة على أكبر ورقة باقية من نوعها، غير الإكة وغير الحكم');
+    act({ k: 'play', c, proj: g.tricks.length ? undefined : ui.claims, ikka: ik || undefined });
+  }
   function copyLink(b) {
     const t = location.origin + location.pathname + '#' + code, was = b.textContent;
     navigator.clipboard.writeText(t).then(() => { b.textContent = 'تم النسخ'; }, () => { b.textContent = 'الرمز: ' + code; });
@@ -727,10 +794,19 @@
     else if (d.me) { meTab = d.me; accErr = ''; if (meTab === 'top') loadTop(); drawMe(); }
     else if (d.eq) { const [k, id] = d.eq.split(':'); if (PG.own(prof, k, id)) { prof.eq[k] = id; saveProf(); applyLook(); drawMe(); } }
     else if (d.nopic) dropPic();
-    else if (d.accm) { accMode = accMode === 'login' ? 'new' : 'login'; accErr = ''; drawMe(); }
-    else if (d.out) { clearTimeout(saveT); cloudSave().then(() => acc.logout()).then(async () => { prof = PG.clean(store.get(slot())); await loadMine(); drawMe(); }); }
+    else if (d.lg) { if (dlg && dlg.id !== 'login') dlg.close(); accErr = ''; if (d.lg === 'guest') { if (dlg) dlg.close(); } else { accMode = d.lg; drawLogin(); if (!$('login').open) $('login').showModal(); const f = $('lgMail'); if (f) f.focus(); } }
+    else if (d.pf) { if (d.pf === 'snd') { sound = !sound; store.set('snd', sound); } else { pref[d.pf] = !pref[d.pf]; store.set('pref', pref); applyPref(); } drawCfg(); const f = $('cfg').querySelector(`[data-pf=${d.pf}]`); if (f) f.focus(); if (P && P.g) render(); }
+    else if (d.mk) { if (d.mk === 'pub') store.set('pub', !!d.v); else mk[d.mk] = !!d.v; drawMake(); const f = $('make').querySelector(`[data-mk=${d.mk}][data-v="${d.v}"]`); if (f) f.focus(); }
+    else if (d.pre) { ui.pre = ui.pre === d.pre ? null : d.pre; render(); }
+    else if (d.ru) { ruTab = d.ru; drawRules(); }
+    else if (d.qz !== undefined) { qz.pick = d.qz; drawRules(); }
+    else if (d.qzn) { qz = { i: (qz.i + 1) % QUIZ.length, pick: null }; drawRules(); }
+    else if (d.bt) { bTab = d.bt; if (bTab === 'top' && acc.user) loadTop(); drawBoard(); }
+    else if (d.sawa) { dlg.close(); act({ k: 'sawa' }); }
+    else if (d.priv) { $('ask').innerHTML = '<h2>الخصوصية</h2><p>نحفظ في حسابك بريدك واسمك ونقاطك وشاراتك وصورتك فقط، ويمكنك حذفها كلها من الإعدادات. الضيف تبقى بياناته على جهازه.</p><p>صوتك ينتقل مباشرة بين أجهزة اللاعبين، ولا نسجله. ورسائل الغرفة لمن فيها، أما الدردشة العامة فيراها كل من فتح اللعبة.</p><div class="btns"><button class="main" data-close="1">فهمت</button></div>'; memo.delete($('ask')); $('ask').showModal(); }
+    else if (d.out) { clearTimeout(saveT); cloudSave().then(() => acc.logout()).then(async () => { prof = PG.clean(store.get(slot())); await loadMine(); refresh(); }); }
     else if (d.del) { $('ask').innerHTML = '<h2>هل تريد حذف حسابك؟</h2><p>ستُحذف نقاطك وشاراتك وصورتك نهائيًا ولا يمكن استعادتها.</p><div class="btns"><button class="main" data-del2="1">حذف نهائي</button><button data-close="1">تراجع</button></div>'; $('ask').showModal(); }
-    else if (d.del2) { dlg.close(); const at = slot(), ap = picSlot(); acc.remove().then(async () => { store.set(at, null); store.set(ap, null); prof = PG.clean(store.get(slot())); await loadMine(); drawMe(); toast('حُذف حسابك'); }, er => { saveMsg = er.message; drawMe(); }); }
+    else if (d.del2) { dlg.close(); const at = slot(), ap = picSlot(); acc.remove().then(async () => { store.set(at, null); store.set(ap, null); prof = PG.clean(store.get(slot())); await loadMine(); refresh(); toast('حُذف حسابك'); }, er => { saveMsg = er.message; refresh(); }); }
     else if (d.talk) talk(tab ? null : d.talk);
     else if (d.tab) talk(d.tab);
     else if (d.shut) talk(null);
@@ -743,9 +819,8 @@
     else if (d.hide) { hidden.add(d.hide); store.set('hidden', [...hidden].slice(-200)); drawTalk(); }
     else if (d.unhide) { hidden.clear(); store.set('hidden', []); drawTalk(); }
     else if (d.quick) sendRoom(d.quick);
-    else if (d.snd) { sound = !sound; store.set('snd', sound); dlg.close(); }
-    else if (d.room) { if (!needName()) return dlg.close(); dlg.close(); solo = false; code = d.room; guard(joinRoom); }
-    else if (d.newroom) { dlg.close(); $('create').click(); }
+    else if (d.room) { if (dlg) dlg.close(); if (!needName()) return; solo = false; code = d.room; guard(joinRoom); }
+    else if (d.newroom) { if (dlg) dlg.close(); $('create').click(); }
     else if (d.qt) { qd.target = +d.qt; qaidDialog(); }
     else if (d.qk) { qd.type = d.qk; qaidDialog(); }
     else if (d.q) { dlg.close(); act({ k: 'qaid', ...qd }); }
@@ -805,15 +880,16 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); }); addEventListener('resize', shut);
   $('people').addEventListener('change', async e => { if (e.target.id === 'spkDev') { await voice.speaker(e.target.value); store.set('spk', voice.out); return toast('تغيّرت السماعة'); } if (e.target.id !== 'micDev') return; const err = await voice.pick(e.target.value); if (err) toast(err); else store.set('micdev', voice.dev); memo.delete($('people')); drawTalk(); });
   $('me').addEventListener('change', e => { if (e.target.id === 'picFile' && e.target.files[0]) setPic(e.target.files[0]); });
-  $('me').addEventListener('submit', async e => {
+  $('login').addEventListener('submit', async e => {
     if (e.target.id !== 'accForm') return; e.preventDefault(); if (busy) return;
-    const f = new FormData(e.target), em = String(f.get('email')).trim(), pw = String(f.get('pw')); busy = true; accErr = ''; e.target.querySelector('.main').disabled = true;
-    try { await (accMode === 'login' ? acc.login(em, pw) : acc.signup(em, pw)); await cloudLoad(); accMode = 'login'; } catch (er) { accErr = er.message; }
-    busy = false; memo.delete($('me')); drawMe(); const i = $('me').querySelector('[name=email]'); if (i) i.value = em;
+    const f = new FormData(e.target), em = String(f.get('email')).trim(), pw = String(f.get('pw')); busy = true; accErr = ''; e.target.querySelector('.go').disabled = true; let ok = false;
+    try { await (accMode === 'login' ? acc.login(em, pw) : acc.signup(em, pw)); await cloudLoad(); ok = true; } catch (er) { accErr = er.message; }
+    busy = false; if (ok) { accMode = 'start'; $('login').close(); refresh(); return toast('تم تسجيل الدخول'); } drawLogin(); $('lgMail').value = em;
   });
   $('qaidBtn').onclick = () => { qd = { target: null, type: null }; qaidDialog(); };
+  $('ikkaBtn').onclick = () => { ui.ikka = !ui.ikka; render(); };
   $('projBtn').onclick = () => { ui.tray = !ui.tray; ui.pick.clear(); ui.why = ''; render(); };
-  $('sawaBtn').onclick = () => act({ k: 'sawa' });
+  $('sawaBtn').onclick = () => { if (!pref.sawa) return act({ k: 'sawa' }); memo.delete($('ask')); $('ask').innerHTML = '<h2>هل تعلن السوا؟</h2><p>إذا كانت غير صحيحة وقيّدك الخصم خسرتم الجولة.</p><div class="btns"><button class="main" data-sawa="1">نعم، سوا</button><button data-close="1">تراجع</button></div>'; $('ask').showModal(); };
   $('hintBtn').onclick = () => {
     const g = P.g, used = ui.claims.flatMap(x => x.cards), pr = g.phase === 'play' && !g.tricks.length && !ui.tray ? B.projectsOf(g.hand, g.K.type).find(x => !x.cards.some(c => used.includes(c))) : null;
     if (pr && ui.claims.length < 2) { ui.tray = true; ui.pick = new Set(pr.cards); ui.why = `لديك مشروع ${B.NAMES[pr.k]}. لإعلانه اضغط ${pr.k === 'four' ? '٤٠٠' : B.NAMES[pr.k]}`; return render(); }
@@ -830,14 +906,25 @@
     const get = n => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src(n); });
     const jobs = [...need.map(get), document.fonts ? document.fonts.ready : 0]; let n = 0, over = false;
     const step = () => { const p = Math.round(++n / jobs.length * 100); box.querySelector('.track span').style.width = p + '%'; box.querySelector('.pc').textContent = p + '%'; };
-    const end = () => { if (over) return; over = true; box.classList.add('gone'); setTimeout(() => box.remove(), 400); K.images.filter(x => !need.includes(x) && !x.startsWith('home')).forEach(get); };
+    const end = () => { if (over) return; over = true; box.classList.add('gone'); setTimeout(() => box.remove(), 400); if (cur === 'home' && acc.ready && !acc.user && !readCode() && !store.get('greet')) { store.set('greet', 1); open.login(); $('login').showModal(); } K.images.filter(x => !need.includes(x) && !x.startsWith('home')).forEach(get); };
     jobs.forEach(j => Promise.resolve(j).then(step, step)); Promise.allSettled(jobs).then(() => setTimeout(end, 250)); setTimeout(end, 9000);
   })();
   /* البداية */
   const readCode = () => location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const needName = () => { if (cleanName($('name').value)) { store.set('name', myName()); return true; } say('اكتب اسمك أولًا.'); $('name').focus(); return false; };
   const guard = f => f().catch(() => say('تعذّر الاتصال من هذا المتصفح. افتح الرابط من كروم أو سفاري.'));
-  $('create').onclick = () => { if (needName()) { solo = false; code = newId(6); guard(() => openRoom()); } };
+  const mk = { qaid: true, voice: true, ...(store.get('mk') || {}) };
+  const newRoom = () => { if (needName()) { solo = false; code = newId(6); guard(() => openRoom(null, { ...mk, name: cleanText(mk.name).slice(0, 20), pub: store.get('pub') !== false })); } };
+  function drawMake() {
+    const pubOn = store.get('pub') !== false, seg = (k, v, l) => `<div class="seg">${l.map(([x, t]) => `<button type="button" data-mk="${k}" data-v="${x ? 1 : ''}" aria-pressed="${v === x}">${t}</button>`).join('')}</div>`;
+    const n = $('mkName'); if (n) mk.name = n.value;
+    $('make').innerHTML = `<section class="sec"><h3>إنشاء جلسة</h3><form id="mkForm"><label for="mkName">اسم الجلسة</label><span class="fld"><input id="mkName" maxlength="20" autocomplete="off" placeholder="جلسة ${esc(myName())}" value="${esc(mk.name || '')}"></span>
+      <b>من يدخلها؟</b>${seg('pub', pubOn, [[true, 'عامة'], [false, 'خاصة']])}<small>${pubOn ? 'تظهر في الغرف المفتوحة لكل من فتح اللعبة.' : 'لا يدخلها إلا من لديه الرابط أو الرمز.'}</small>
+      <b>نوع اللعب</b>${seg('qaid', mk.qaid, [[true, 'لعب حر'], [false, 'لعب محدود']])}<small>${mk.qaid ? 'يمكن للاعب أن يخالف، وللخصم أن يقيّده.' : 'تُمنع المخالفة، ولا يوجد قيد.'}</small>
+      <b>الكلام</b>${seg('voice', mk.voice, [[true, 'صوت وكتابة'], [false, 'كتابة فقط']])}<button class="go">إنشاء الجلسة</button></form></section><button class="back" data-close="1">عودة</button>`;
+  }
+  $('make').addEventListener('submit', ev => { ev.preventDefault(); mk.name = $('mkName').value; store.set('mk', mk); $('make').close(); newRoom(); });
+  $('create').onclick = () => { if (needName()) { drawMake(); $('make').showModal(); } };
   /* أقرب غرفة عامة فيها مكان وما بدأت، وإذا ما فيه ننشئ غرفة */
   $('playNow').onclick = async () => {
     if (!needName()) return;
@@ -845,7 +932,7 @@
     const near = () => [...rooms].filter(([, r]) => !r.st && r.n < 4 && Date.now() - r.at < 12000).sort((x, y) => y[1].n - x[1].n)[0];
     let c; for (let i = 0, ups = 0; i < 28 && ups < 9 && !(c = near()); i++) { await new Promise(r => setTimeout(r, 250)); if (pub && pub.up) ups++; }
     b.disabled = false; if (P || net || S) return;
-    if (c) { solo = false; code = c[0]; guard(joinRoom); } else { say(''); $('create').click(); }
+    if (c) { solo = false; code = c[0]; guard(joinRoom); } else { say(''); newRoom(); }
   };
   $('solo').onclick = () => { solo = true; code = ''; if (!cleanName($('name').value)) $('name').value = 'أنا'; guard(() => openRoom()); };
   $('enter').onclick = () => { code = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return say('رمز الغرفة من ست خانات.'); if (needName()) guard(joinRoom); };
@@ -853,7 +940,7 @@
   $('name').value = store.get('name') || ''; $('code').value = readCode();
   loadMine(); if (acc.user) cloudLoad().catch(() => { });
   $('fan').innerHTML = ['HQ', 'SK', 'HA', 'DJ'].map((c, i) => cardSVG(c).replace('<svg', `<svg style="--i:${i}"`)).join('');
-  const old = store.get('host');
+  applyPref(); const old = store.get('host');
   show('home');
   if (old && !old.solo && old.code === readCode()) { code = old.code; guard(() => openRoom(old)); }
   else if (readCode()) { $('enter').className = 'main'; if (store.get('room') === readCode() && $('name').value) { code = readCode(); guard(joinRoom); } else say('وصلك رابط غرفة. اكتب اسمك ثم اضغط دخول.'); }
