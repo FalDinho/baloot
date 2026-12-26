@@ -129,7 +129,13 @@
     if (S) { const i = S.seats.findIndex(x => x && x.pid === pid), e = apply(i, pid, a); if (e) toast(e); else changed(); return; }
     pending = { t: 'act', p: pid, id: newId(8), a, at: Date.now() }; net.send('h', pending); render();
   }
+  function clock() {
+    const a = document.querySelector('.av.on'); if (!a || !P || !P.g) return;
+    const T = P.opts.time * 1000, l = Math.max(0, (P.left || 0) - (Date.now() - P.at));
+    a.classList.toggle('timed', !!(T && P.left)); a.style.setProperty('--p', T && P.left ? l / T : 1); a.lastChild.textContent = T && P.left ? Math.ceil(l / 1000) : '';
+  }
   setInterval(() => {
+    clock();
     if (S) return tick();
     if (!net) return;
     if (pending && Date.now() - pending.at > 1800) { pending.at = Date.now(); net.send('h', pending); }
@@ -145,7 +151,7 @@
     if (d.full) { say('الغرفة كاملة، أربعة لاعبين.'); show('home'); if (net && !S) { net.close(); net = null; } P = null; return; }
     if (P && P.ep === d.ep && d.v < P.v) return;
     if (pending && d.ack && d.ack.id === pending.id) { if (d.ack.err) toast(d.ack.err); pending = null; }
-    const first = !P; P = d; heard = Date.now(); render(first);
+    const first = !P; P = d; P.at = Date.now(); heard = Date.now(); clock(); render(first);
   }
 
   /* ================= الواجهة ================= */
@@ -162,6 +168,24 @@
     put($('net'), esc(t));
   }
   let ctx = null, sound = store.get('snd') !== false;
+  /* أصوات الورق: ملف إذا موجود في pack.js، وإلا صوت احتكاك مولد هنا */
+  function hiss(at, len, freq, vol) {
+    const n = Math.floor(ctx.sampleRate * len), b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0);
+    for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.4) * Math.min(1, i / (n * .06));
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .7; g.gain.value = vol;
+    s.connect(f).connect(g).connect(ctx.destination); s.start(ctx.currentTime + at);
+  }
+  function sfx(k) {
+    if (!sound) return;
+    const file = ((self.BALOOT_PACK || {}).sounds || {})[k]; if (file) { new Audio(file).play().catch(() => { }); return; }
+    try {
+      ctx = ctx || new AudioContext();
+      if (k === 'play') { hiss(0, .05, 3200, .5); hiss(.03, .09, 700, .9); }
+      if (k === 'deal') for (let i = 0; i < 5; i++) hiss(i * .09, .08, 2600 + i * 120, .45);
+      if (k === 'take') hiss(0, .26, 1500, .4);
+      if (k === 'boom') { beep(62, .9, .5); hiss(0, .7, 220, 1.4); }
+    } catch { /* بدون صوت */ }
+  }
   function beep(f, d, v) {
     if (!sound) return;
     try { ctx = ctx || new AudioContext(); const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + d); o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d); } catch { /* بدون صوت */ }
@@ -192,7 +216,7 @@
   }
 
   const suitTxt = s => suitSVG(s);
-  const label = o => ({ pass: 'بس', sun: 'صن', ashkal: 'أشكل', confirm: 'أكد الحكم', double: 'دبل', three: 'ثري', four: 'فور', gahwa: 'قهوة' }[o.k] || '') + (o.k === 'hokum' ? 'حكم ' + suitTxt(o.suit) : '') + ((o.k === 'double' || o.k === 'four') && P.g.K.type === 'hokum' ? o.closed ? ' مقفول' : ' مفتوح' : '');
+  const label = o => ({ pass: 'بس', sun: P.g.b.mode === 'pri' && P.g.phase === 'bid' ? 'قبلك' : 'صن', ashkal: 'أشكل', confirm: 'أكد الحكم', double: 'دبل', three: 'ثري', four: 'فور', gahwa: 'قهوة' }[o.k] || '') + (o.k === 'hokum' ? 'حكم ' + suitTxt(o.suit) : '') + ((o.k === 'double' || o.k === 'four') && P.g.K.type === 'hokum' ? o.closed ? ' مقفول' : ' مفتوح' : '');
   const MULT = { 1: '', 2: ' دبل', 3: ' ثري', 4: ' فور' };
   function sortHand(h, K) {
     const reds = 'HD', by = {}; for (const c of h) (by[c[0]] = by[c[0]] || []).push(c);
@@ -214,17 +238,20 @@
       if (!el.firstChild) el.innerHTML = '<div></div><div></div>';
       const on = ['bid', 'double', 'play'].includes(g.phase) && g.turn === s;
       el.className = (r ? 'seat ' + ['', 'right', 'top', 'left'][r] : 'meSeat') + ' t' + (B.team(s) === mt ? 0 : 1) + (on ? ' turn' : '') + (x.on ? '' : ' off');
-      const n = g.counts[s], note = !x.on ? 'انقطع، يلعب عنه الكمبيوتر' : x.auto ? 'لعب تلقائي' : g.declN[s].length && !g.tricks.length ? g.declN[s].map(k => B.NAMES[k]).join(' و') : K && K.buyer === s ? 'المشتري' : g.dealer === s ? 'الموزع' : x.bot ? 'كمبيوتر' : r === 2 ? 'خويك' : '';
+      const n = g.counts[s], note = !x.on ? 'انقطع، يلعب عنه الكمبيوتر' : x.auto ? 'لعب تلقائي' : g.declN[s].length && !g.tricks.length ? g.declN[s].map(k => B.NAMES[k]).join(' و') : K && K.buyer === s ? 'المشتري' : x.bot ? 'كمبيوتر' : r === 2 ? 'خويك' : '';
+      const said = g.phase === 'bid' && g.say[s] && ['بس', 'ولا', 'صن', 'حكم', 'أشكل', 'قبلك'].includes(g.say[s].t) ? g.say[s].t : '';
+      const tags = `<div class="tags">${g.dealer === s ? '<em>الموزع</em>' : ''}${said ? `<span>${said}</span>` : ''}</div>`;
       put(el.children[0], (r ? `<div class="fan" style="--n:${n}">${Array.from({ length: n }, (_, i) => backSVG().replace('<svg', `<svg style="--i:${i}"`)).join('')}</div>` : '') +
-        `<div class="who"><b>${esc(x.name)}</b>${note ? `<small>${note}</small>` : ''}${on && P.left ? `<i class="time" style="animation-duration:${P.opts.time}s;animation-delay:${((P.left - P.opts.time * 1000) / 1000).toFixed(1)}s"></i>` : ''}</div>`);
+        `<div class="who"><span class="av${on ? ' on' : ''}">${avatarSVG()}<i></i></span><b>${esc(x.name)}</b>${note ? `<small>${note}</small>` : ''}</div>${tags}`);
       const t = g.say[s];
       if (t && t.n !== ui.says[s]) { ui.says[s] = t.n; if (!first) el.children[1].innerHTML = `<div class="say">${esc(t.t)}</div>`; }
-      else if (!t) ui.says[s] = 0;
+      else if (!t) { ui.says[s] = 0; el.children[1].innerHTML = ''; }
     }
 
     put($('upcard'), g.phase === 'bid' || g.phase === 'redeal' ? `<div>${cardSVG(g.up)}</div>` : '');
     const tr = g.trick, win = tr.length === 4 ? B.winning(tr, K).s : -1, isNew = tr.length && tr.length !== ui.n;
-    if (put($('trick'), tr.map((p, i) => `<div class="r${rel(p.s)}${p.s === win ? ' win' : ''}${isNew && i === tr.length - 1 ? ' new' : ''}" style="--z:${i};z-index:${i}">${cardSVG(p.c)}</div>`).join('')) && isNew) beep(210, .07, .18);
+    if (put($('trick'), tr.map((p, i) => `<div class="r${rel(p.s)}${p.s === win ? ' win' : ''}${isNew && i === tr.length - 1 ? ' new' : ''}" style="--z:${i};z-index:${i}">${cardSVG(p.c)}</div>`).join('')) && isNew) sfx('play'); else if (!tr.length && ui.n === 4) sfx('take');
+    if (g.phase === 'bid' && ui.deal !== g.rounds.length + '-' + g.dealer) { ui.deal = g.rounds.length + '-' + g.dealer; sfx('deal'); }
     ui.n = tr.length;
     put($('shown'), g.tricks.length === 1 && g.phase !== 'result' ? g.shown.map(p => `<div>${B.NAMES[p.k]} · ${esc(P.seats[p.s].name)}<span>${p.cards.map(cardSVG).join('')}</span></div>`).join('') : '');
 
@@ -266,10 +293,10 @@
     const over = R.over !== null, head = over ? (R.over === u ? 'فزتوا بالجلسة!' : 'راحت عليكم الجلسة') : R.qaid ? 'قيد!' : R.kab !== null ? 'كبوت!' : R.buyerWon ? 'نجح المشتري' : 'خسر المشتري';
     const why = R.qaid ? (R.qaid.type === 'sawa' ? (R.qaid.right ? `سوا ${N(R.qaid.target)} ما كانت صحيحة` : `سوا ${N(R.qaid.target)} صحيحة، والقيد على ${N(R.qaid.by)}`) : R.qaid.right ? `${N(R.qaid.by)} قيد ${N(R.qaid.target)}: ${VIOL[R.qaid.type]}` : `${N(R.qaid.by)} قيد ${N(R.qaid.target)} غلط`)
       : `${N(R.buyer)} شرى ${R.type === 'sun' ? 'صن' : 'حكم ' + AI.SN[R.suit]}${R.gahwa ? ' قهوة' : MULT[R.mult]}${R.sawa !== null ? '، وانتهت بسوا ' + N(R.sawa) : ''}`;
-    $('result').innerHTML = `<h2>${head}</h2><p>${why}. ${R.pts[u] === R.pts[t] ? 'تعادلتوا بالنقاط' : R.pts[u] > R.pts[t] ? 'الجولة لكم' : 'الجولة لهم'}.</p><table><thead><tr><th></th><th>لنا</th><th>لهم</th></tr></thead><tbody>${R.qaid ? '' : row('الأبناط', R.raw)}${row('نقاط الأكلات', R.card)}${row('المشاريع', R.proj)}${row('البلوت', R.bal)}<tr class="sum"><th>انكتب لكم ولهم</th><td>${R.pts[u]}</td><td>${R.pts[t]}</td></tr><tr class="sum"><th>المجموع</th><td>${g.scores[u]}</td><td>${g.scores[t]}</td></tr></tbody></table>
+    $('result').innerHTML = `${R.kab !== null || R.qaid ? `<div class="blast"><svg viewBox="0 0 300 120" aria-hidden="true"><path d="M60 45L38 30L30 34L12 14M38 30L42 10L30 2M55 75L30 82L24 98L6 104M240 40L262 26L258 8M262 26L286 18M250 78L276 86L282 106M276 86L298 80M150 96L146 112L156 119"/></svg><b>${R.qaid ? 'قيد' : 'كبوت'}</b></div>` : `<h2>${head}</h2>`}<p>${over ? head + ' ' : ''}${why}. ${R.pts[u] === R.pts[t] ? 'تعادلتوا بالنقاط' : R.pts[u] > R.pts[t] ? 'الجولة لكم' : 'الجولة لهم'}.</p><table><thead><tr><th></th><th>لنا</th><th>لهم</th></tr></thead><tbody>${R.qaid ? '' : row('الأكلات', R.raw.map((x, i) => x - (R.ground === i ? 10 : 0))) + row('الأرض', [0, 1].map(i => R.ground === i ? 10 : 0))}${row('المشاريع', R.proj.map(x => x * (R.type === 'sun' ? 5 : 10)))}${row('البلوت', R.bal.map(x => x * 10))}<tr class="sum"><th>النتيجة</th><td>${R.pts[u]}</td><td>${R.pts[t]}</td></tr><tr class="sum"><th>المجموع</th><td>${g.scores[u]}</td><td>${g.scores[t]}</td></tr></tbody></table>
       <div class="btns">${over ? (boss ? '<button class="main" data-act="rematch">جلسة جديدة</button><button data-act="lobby">غيّروا الفرق</button>' : '<p>ننتظر صاحب الغرفة يبدأ جلسة جديدة</p>') : boss ? '<button class="main" data-act="next">الجولة الجاية</button>' : '<button data-close="1">تمام</button>'}</div>`;
     closeAll('ask', 'qaid', 'chat', 'more', 'sheet'); if (!$('result').open) $('result').showModal();
-    beep(us ? 780 : 240, .4, .15);
+    if (R.kab !== null || R.qaid) sfx('boom'); else beep(us ? 780 : 240, .4, .15);
   }
 
   const open = {

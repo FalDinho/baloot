@@ -38,17 +38,32 @@
   };
   const band = (y, c) => `<rect x="17" y="${y}" width="66" height="6" fill="${c}"/><path d="${[0, 1, 2, 3, 4, 5].map(i => `M${17 + i * 11} ${y + 6}l5.5-6l5.5 6Z`).join('')}" fill="${GOLD}"/>`;
 
+  // الصور الحقيقية إذا انضافت في pack.js
+  const PK = root.BALOOT_PACK || { images: [] }, has = n => PK.images.includes(n), url = n => PK.dir + n + '.' + PK.ext;
+  const photo = n => `<image href="${url(n)}" width="100" height="145" preserveAspectRatio="xMidYMid slice" clip-path="url(#cr)"/>`;
+  const icon = (n, x, y, w, flip) => `<image href="${url(n)}" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''}"/>`;
+  const mark = (s, x, y, k, flip) => has(s) ? icon(s, x, y, 24 * k, flip) : pip(s, x, y, k, flip);
+  PK.images.forEach(n => { new Image().src = url(n); });
+
+  for (const [n, sel] of [['rug', '#rug'], ['bg', '#game']]) if (has(n)) { const e = document.querySelector(sel); if (e) { e.style.background = `url(${url(n)}) center/100% 100%`; e.classList.add('img'); } }
+  root.avatarSVG = () => has('avatar') ? `<img src="${url('avatar')}" alt="">` : '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 9C19 9 16 18 16 27C16 37 12 43 9 50Q30 62 51 50C48 43 44 37 44 27C44 18 41 9 30 9Z" fill="#fdf3df"/><path d="M22 24Q30 18 38 24V32C38 39 34 43 30 43S22 39 22 32Z" fill="#8a6f58"/><path d="M17.500 20Q30 11 42.500 20M17 23.500Q30 14.500 43 23.500" fill="none" stroke="#1c1718" stroke-width="2.400"/></svg>';
+
   root.cardSVG = function (c) {
     const s = c[0], r = c[1], k = col(s), n = r === 'T' ? '10' : r;
     const idx = `<text x="${r === 'T' ? 10.5 : 10}" y="19" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${r === 'T' ? 17 : 19}" ${r === 'T' ? 'textLength="16" lengthAdjust="spacingAndGlyphs"' : ''} fill="${k}">${n}</text>${pip(s, 10, 29, .62)}`;
+    const corner = has('frame') ? `<g transform="translate(5.5 5) scale(.88)">${idx}</g>` : idx;
     let mid;
-    if (WHO[r]) {
+    if (has(r)) { // أيقونة مطرزة فوق، ومقلوبها تحت، والعلامة بينهم
+      const top = icon(r, 50, 42, 44);
+      mid = `${top}<g transform="rotate(180 50 72.5)">${top}</g>${mark(s, 50, 72.5, .72)}`;
+    } else if (has(s) && !WHO[r]) mid = r === 'A' ? icon(s, 50, 72.5, 56) : `<g transform="translate(50 72.5) scale(.88) translate(-50 -72.5)">${LAY[r].map(([x, y]) => mark(s, x, y, .84, y > 73)).join('')}</g>`;
+    else if (WHO[r]) {
       const half = `<g>${WHO[r](k)}${pip(s, 25, 23, .62)}</g>`;
       mid = `<rect x="17" y="10" width="66" height="125" rx="3" fill="${k === RED ? '#fbe9cf' : '#eef0e4'}"/><g clip-path="url(#ch)">${half}</g><g transform="rotate(180 50 72.5)"><g clip-path="url(#ch)">${half}</g></g>${band(69.5, k)}<rect x="17" y="10" width="66" height="125" rx="3" fill="none" stroke="${k}" stroke-width="1.1"/>`;
     } else if (r === 'A') {
       mid = `<g transform="translate(50 70)">${Array.from({ length: 16 }, (_, i) => `<path d="M0-33L3.4-28L0-24.5L-3.4-28Z" fill="${i % 2 ? GOLD : k}" transform="rotate(${i * 22.5})"/>`).join('')}</g>${pip(s, 50, 70, 1.95)}<path d="M50 60l5 8-5 8-5-8Z" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="50" cy="68" r="1.5" fill="#fff"/>`;
     } else mid = LAY[r].map(([x, y]) => pip(s, x, y, .86, y > 73)).join('');
-    return `<svg viewBox="0 0 100 145" aria-hidden="true"><rect x=".5" y=".5" width="99" height="144" rx="7" fill="#fffefb" stroke="#b8a88d"/>${mid}${idx}<g transform="rotate(180 50 72.5)">${idx}</g></svg>`;
+    return `<svg viewBox="0 0 100 145" aria-hidden="true"><rect x=".5" y=".5" width="99" height="144" rx="7" fill="#fffefb" stroke="#b8a88d"/>${has('frame') ? photo('frame') : ''}${mid}${corner}<g transform="rotate(180 50 72.5)">${corner}</g></svg>`;
   };
   root.backSVG = () => '<svg viewBox="0 0 100 145" aria-hidden="true"><use href="#back"/></svg>';
   root.suitSVG = s => `<svg class="su" viewBox="-12 -12 24 25" aria-hidden="true"><path d="${PIP[s]}" fill="${col(s)}"/></svg>`;
@@ -58,7 +73,8 @@
   defs.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <pattern id="shm" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h2.6v2.6H0ZM2.6 2.6H5V5H2.6Z" fill="#c4162a"/></pattern>
     <clipPath id="ch"><rect x="17" y="10" width="66" height="62.6"/></clipPath>
-    <g id="back"><rect x=".5" y=".5" width="99" height="144" rx="7" fill="#fffefb" stroke="#b8a88d"/><rect x="8" y="8" width="84" height="129" rx="3" fill="#7d1526"/>
+    <clipPath id="cr"><rect x=".5" y=".5" width="99" height="144" rx="7"/></clipPath>
+    ${has('back') ? `<g id="back">${photo('back')}</g>` : ''}<g id="${has('back') ? 'back0' : 'back'}"><rect x=".5" y=".5" width="99" height="144" rx="7" fill="#fffefb" stroke="#b8a88d"/><rect x="8" y="8" width="84" height="129" rx="3" fill="#7d1526"/>
       ${zig(12, 11, '#f0dfbd')}${zig(16, 7, INK)}<rect x="8" y="27" width="84" height="3" fill="#e58a1f"/><rect x="8" y="115" width="84" height="3" fill="#e58a1f"/><g transform="rotate(180 50 72.5)">${zig(12, 11, '#f0dfbd')}${zig(16, 7, INK)}</g>
       ${[0, 1, 2].map(i => `<g transform="translate(${22 + i * 28} 72.5)"><path d="M0-34L13 0L0 34L-13 0Z" fill="#f0dfbd"/><path d="M0-25L9.5 0L0 25L-9.5 0Z" fill="${INK}"/><path d="M0-15L6 0L0 15L-6 0Z" fill="#e58a1f"/></g>`).join('')}</g>
     </defs></svg>`;

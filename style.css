@@ -91,6 +91,29 @@ header.bar button{font-size:13px;max-width:96px}
 @media(hover:hover){#hand.go button:hover{transform:translateY(-12px)}}
 @media(max-height:640px){#hand button svg,#hand button:last-child{width:70px;flex-basis:70px}#hand button{flex-basis:60px}#hand{min-height:108px;padding-top:12px}.fan{height:40px}.fan svg{width:25px;left:39px}}
 
+/* الطاولة المائلة وصور اللاعبين */
+#board{overflow:hidden}
+#rug{width:min(112cqw,118cqh,760px);aspect-ratio:1.12;top:54%;transform:translate(-50%,-50%) perspective(900px) rotateX(42deg);border:min(4.5cqw,26px) solid #5b2219;outline:3px solid #d9a032;outline-offset:-10px;background-size:20% auto}
+#rug.img{border:0;outline:0}
+.seat{width:112px}.top{top:2px}.left,.right{top:40%}
+.who{overflow:visible;padding:22px 6px 4px;margin-top:12px}.fan{height:52px}
+.meSeat .who{display:grid;padding-top:24px}
+.av{position:absolute;left:50%;top:-22px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--wood2);display:block}
+.av svg,.av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.av.on{background:conic-gradient(#ffd21f calc(var(--p,1)*360deg),#1c1718 0);padding:4px;box-shadow:0 0 0 2px #1c1718}
+.av i{display:none}.av.timed i{display:grid;place-items:center;position:absolute;inset:4px;border-radius:50%;background:#2b1a14cc;color:#fff;font:700 18px/1 "Readex Pro",Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+.tags{display:grid;justify-items:center;direction:rtl}.tags em,.tags span{font:600 13px/1.5 "Readex Pro",Tahoma,sans-serif;padding:1px 12px;border-radius:0 0 7px 7px;background:#ffd21f;color:#1c1718}.tags span{background:#fffaf0}
+.meSeat .tags{display:none}.say{color:#ffe14a;font-size:18px;padding:8px 16px}
+#upcard>div{width:min(25cqw,30cqh,130px)}
+#trick{top:58%}#upcard{top:54%}#upcard>div{width:min(25cqw,25cqh,130px)}.left{left:max(4px,calc(50% - 59cqh - 50px))}.right{right:max(4px,calc(50% - 59cqh - 50px))}
+#panel{padding:8px 10px;min-height:84px;background:var(--wood2);color:var(--cream)}
+#panel button{min-height:52px;font-size:18px;flex:1 1 0;max-width:210px;background:#e9dcc3;color:var(--ink)}#panel button.main{background:var(--red);color:#fff}
+#panel .chip{flex:0 1 auto;min-height:44px;font-size:16px}
+.blast{position:relative;display:grid;place-items:center;height:130px;direction:rtl}
+.blast svg{position:absolute;inset:0;height:100%;fill:none;stroke:#1c1718;stroke-width:2.5;stroke-linejoin:round}
+.blast b{position:relative;font:400 92px/1 Rakkas,serif;color:#e8202c;transform:rotate(-5deg);text-shadow:0 1px 0 #b3121d,0 2px 0 #a50f1a,0 3px 0 #930c16,0 4px 0 #820a13,0 5px 0 #70080f,0 9px 12px #0007;animation:blast .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes blast{from{transform:rotate(-5deg) scale(1.7);opacity:0}}
+@media(max-height:640px){.fan{height:34px}.who{padding-top:20px}}
 /* النوافذ */
 dialog{border:0;border-radius:14px;padding:22px;width:min(94vw,520px);max-height:88dvh;overflow:auto;background:var(--cream);color:var(--ink);box-shadow:0 20px 50px #0008}
 dialog::backdrop{background:#160c08aa}

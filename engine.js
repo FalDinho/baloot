@@ -92,7 +92,7 @@
     G.hands = [[], [], [], []];
     for (let p = 0; p < 4; p++) G.hands[atPos(G, p)] = d.splice(0, 5);
     G.up = d.shift(); G.deck = d;
-    Object.assign(G, { phase: 'bid', b: { r: 1, mode: 'normal', q: [], hok: null, sun: null }, K: null, d: null, trick: [], tricks: [], viol: [], decl: [[], [], [], []], projTeam: null, balSeat: null, bal: false, sawa: null, result: null });
+    Object.assign(G, { phase: 'bid', b: { r: 1, mode: 'normal', q: [], hok: null, sun: null }, K: null, d: null, trick: [], tricks: [], viol: [], say: [null, null, null, null], decl: [[], [], [], []], projTeam: null, balSeat: null, bal: false, sawa: null, result: null });
     G.turn = atPos(G, 0);
   }
   function say(G, s, t) { G.say[s] = { t, n: ++G.sayN }; }
@@ -111,7 +111,7 @@
     const b = G.b;
     if (a.k === 'confirm') { say(G, s, 'أكدت الحكم'); return contract(G, 'hokum', b.hok.suit, s, s); }
     if (a.k === 'sun' || a.k === 'ashkal') {
-      say(G, s, a.k === 'sun' ? 'صن' : 'أشكل');
+      say(G, s, a.k === 'ashkal' ? 'أشكل' : b.mode === 'pri' ? 'قبلك' : 'صن');
       const taker = a.k === 'ashkal' ? partner(s) : s;
       if (b.mode === 'normal' && b.r === 1 && pos(G, s) > 0) {
         b.sun = { by: s, taker }; b.mode = 'pri';
@@ -273,18 +273,18 @@
   /* ---------- الحسبة ---------- */
   function finish(G, q) {
     const K = G.K, sun = K.type === 'sun', bt = team(K.buyer), ot = 1 - bt, base = sun ? 26 : 16;
-    const raw = [0, 0], won = [0, 0];
-    G.tricks.forEach((t, i) => { won[team(t.w)]++; for (const p of t.cards) raw[team(t.w)] += points(p.c, K); if (i === 7) raw[team(t.w)] += 10; });
+    const raw = [0, 0], won = [0, 0]; let ground = null;
+    G.tricks.forEach((t, i) => { won[team(t.w)]++; for (const p of t.cards) raw[team(t.w)] += points(p.c, K); if (i === 7) { raw[team(t.w)] += 10; ground = team(t.w); } });
     if (!q && G.sawa) { // انقبلت السوا: كل الباقي له
       const t = team(G.sawa.by); won[t] += 8 - G.tricks.length;
-      G.hands.forEach(h => h.forEach(c => { raw[t] += points(c, K); })); raw[t] += 10;
+      G.hands.forEach(h => h.forEach(c => { raw[t] += points(c, K); })); raw[t] += 10; ground = t;
     }
     const sum = t => [0, 1, 2, 3].filter(s => team(s) === t).flatMap(s => G.decl[s]).reduce((a, p) => a + p.pts, 0);
     const proj = [0, 0], bal = [0, 0], pm = Math.min(K.mult, 2);
     if (G.projTeam !== null) proj[G.projTeam] = sum(G.projTeam);
     else if (q) proj[1 - q.loser] = sum(1 - q.loser);
     if (G.bal) bal[team(G.balSeat)] = 2;
-    const R = { type: K.type, suit: K.suit, buyer: K.buyer, mult: K.mult, gahwa: K.gahwa, raw, proj, bal, card: [0, 0], pts: [0, 0], kab: null, qaid: q || null, sawa: !q && G.sawa ? G.sawa.by : null, winner: null, buyerWon: null };
+    const R = { type: K.type, suit: K.suit, buyer: K.buyer, mult: K.mult, gahwa: K.gahwa, raw, ground, proj, bal, card: [0, 0], pts: [0, 0], kab: null, qaid: q || null, sawa: !q && G.sawa ? G.sawa.by : null, winner: null, buyerWon: null };
     if (q) {
       const w = 1 - q.loser; R.winner = w; R.card[w] = base * K.mult;
       R.pts[w] = base * K.mult + proj[w] * pm + bal[w];
