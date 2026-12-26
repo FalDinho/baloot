@@ -96,7 +96,7 @@
 
   /* ---------- المباراة ---------- */
   function newMatch(opts) {
-    const G = { opts: Object.assign({ qaid: true, target: 152 }, opts), scores: [0, 0], rounds: [], dealer: Math.floor(Math.random() * 4), sayN: 0, say: [null, null, null, null] };
+    const G = { id: Math.random().toString(36).slice(2, 10), opts: Object.assign({ qaid: true, target: 152 }, opts), scores: [0, 0], rounds: [], dealer: Math.floor(Math.random() * 4), sayN: 0, say: [null, null, null, null] };
     startRound(G); return G;
   }
   function startRound(G, deck) {
@@ -345,7 +345,7 @@
   /* اللي يشوفه لاعب واحد فقط: ما تنرسل له أوراق غيره */
   function view(G, s) {
     const V = {
-      me: s, opts: G.opts, scores: G.scores, rounds: G.rounds, dealer: G.dealer, phase: G.phase, turn: G.turn, up: G.up,
+      id: G.id || '', me: s, opts: G.opts, scores: G.scores, rounds: G.rounds, dealer: G.dealer, phase: G.phase, turn: G.turn, up: G.up,
       hand: G.hands[s], counts: G.hands.map(h => h.length), K: G.K, trick: G.trick, tricks: G.tricks, say: G.say,
       b: G.b, d: G.d, projTeam: G.projTeam, declN: G.claims.map(l => l.map(p => p.k)), bal: G.bal, result: G.result,
       shown: G.projTeam === null ? [] : [0, 1, 2, 3].filter(x => team(x) === G.projTeam).flatMap(x => G.decl[x].map(p => ({ s: x, k: p.k, cards: p.cards }))),

@@ -5,11 +5,106 @@
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('blt_' + k + tag)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('blt_' + k + tag, JSON.stringify(v)); } catch { /* عادي */ } } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const newId = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x % 31]).join('');
-  const BOTS = ['أبو صالح', 'سعيدان', 'أبو نايف', 'الدحمي'];
+  const BOTS = [['أبو صالح', 'p4'], ['سعيدان', 'p2'], ['أبو نايف', 'p6'], ['الدحمي', 'p9'], ['أبو فهد', 'p1'], ['الأستاذ', 'p3'], ['الملثم', 'p5'], ['الصقار', 'p7'], ['أبو راشد', 'p10'], ['أبو سعود', 'p11'], ['أبو متعب', 'p12']];
+  const drawBots = () => B.shuffle(BOTS.map((_, i) => i)).slice(0, 4);
   const CHAT = ['العب يا خوي', 'كفو!', 'هات الإكة', 'لا تستعجل', 'الله يعين', 'ركّز معي', 'هذي عليك', 'حظ مبتدئين', 'عاشوا', 'وش سويت؟'];
   const VIOL = { revoke: 'قطع النوع وهو عنده', notrump: 'ما دق وعنده حكم', noover: 'ما كبّر بالحكم', closed: 'بدأ بحكم في المقفول', sawa: 'سوا' };
   const pid = store.get('pid') || newId(12); store.set('pid', pid);
   const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14);
+
+  /* ================= ملف اللاعب: نقاط، مستوى، شارات، مظهر ================= */
+  const PG = BalootProg, acc = makeAccount(self.BALOOT_DB || {}, store);
+  const PICS = (self.BALOOT_PACK || { images: [] }).images, botPic = x => PICS.includes(x.pic) ? x.pic : 'bot';
+  const slot = () => 'prof_' + (acc.user ? acc.user.id : 'guest');
+  let prof = PG.clean(store.get(slot())), saveT = 0, saveMsg = '';
+  const myLook = () => PG.look({ lv: PG.levelOf(prof.xp), av: prof.eq.av, back: prof.eq.back, pic: mine && mine.id });
+
+  /* صورة اللاعب: مربع 192 بصيغة JPEG. تنعرف ببصمتها، وتنرسل مرة وحدة لكل واحد بالغرفة */
+  const SIDE = 192, pics = new Map(), askedPic = {};
+  const picId = async d => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(d))).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('');
+  function picBlob(d) { // نقبل JPEG بمقاسنا بالضبط، وغيره ينرفض
+    if (typeof d !== 'string' || d.length > 40000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(d)) return null;
+    let a; try { a = Uint8Array.from(atob(d.slice(23)), c => c.charCodeAt(0)); } catch { return null; }
+    if (a[0] !== 255 || a[1] !== 216) return null;
+    for (let i = 2; i + 8 < a.length && a[i] === 255;) {
+      const m = a[i + 1]; if (m >= 0xC0 && m <= 0xC2) return a[i + 5] * 256 + a[i + 6] === SIDE && a[i + 7] * 256 + a[i + 8] === SIDE ? new Blob([a], { type: 'image/jpeg' }) : null;
+      i += 2 + a[i + 2] * 256 + a[i + 3];
+    }
+    return null;
+  }
+  async function addPic(id, d) {
+    if (pics.has(id)) return true; const b = picBlob(d); if (!b || await picId(d) !== id) return false;
+    if (pics.has(id)) return true; if (pics.size > 40) { const k = pics.keys().next().value; URL.revokeObjectURL(pics.get(k).url); pics.delete(k); }
+    pics.set(id, { d, url: URL.createObjectURL(b) }); return true;
+  }
+  const picSlot = () => 'pic_' + (acc.user ? acc.user.id : 'guest');
+  let picErr = '', mine = null; // {id, d, ok: محفوظة في الحساب}
+  const img = u => `<img src="${u}" alt="">`;
+  const myFace = () => prof.eq.av === 'me' && mine && pics.has(mine.id) ? img(pics.get(mine.id).url) : avatarSVG(prof.eq.av);
+  const faceOf = x => { const l = x.look; return l && l.pic && pics.has(l.pic) && !muteV.has(x.u) ? img(pics.get(l.pic).url) : avatarSVG(l && l.av); };
+  async function loadMine() { const m = store.get(picSlot()); mine = m && await addPic(m.id, m.d) ? m : null; if (!mine && prof.eq.av === 'me') prof.eq.av = 'avatar'; applyLook(); }
+  async function sendMine() { if (!acc.user || !mine || mine.ok) return; const m = mine, at = picSlot(); await acc.savePic(m.d); m.ok = true; store.set(at, m); }
+  async function setPic(file) {
+    picErr = '';
+    let s; try { s = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { picErr = 'ما قدرنا نفتح الصورة. جرب صورة JPG أو PNG.'; return drawMe(); }
+    const c = document.createElement('canvas'), n = Math.min(s.width, s.height); c.width = c.height = SIDE;
+    const x = c.getContext('2d'); x.fillStyle = '#fdf3df'; x.fillRect(0, 0, SIDE, SIDE); x.imageSmoothingQuality = 'high';
+    x.drawImage(s, (s.width - n) / 2, (s.height - n) * .25, n, n, 0, 0, SIDE, SIDE); s.close();
+    let d = '', q = .88; do { d = c.toDataURL('image/jpeg', q); q -= .15; } while (d.length > 40000 && q > .1);
+    const id = await picId(d); if (!await addPic(id, d)) { picErr = 'ما ضبطت الصورة. جرب غيرها.'; return drawMe(); }
+    mine = { id, d, ok: false }; store.set(picSlot(), mine); prof.eq.av = 'me'; saveProf(); applyLook(); drawMe();
+    sendMine().catch(e => { saveMsg = 'الصورة ما انحفظت في حسابك: ' + e.message; });
+  }
+  async function dropPic() {
+    const had = mine; mine = null; store.set(picSlot(), null); if (prof.eq.av === 'me') prof.eq.av = 'avatar'; saveProf(); applyLook(); drawMe();
+    if (acc.user && had) acc.savePic('').catch(e => { toast('الصورة باقية في حسابك: ' + e.message); });
+  }
+  const askPic = (id, go) => { if (id && !pics.has(id) && Date.now() - (askedPic[id] || 0) > 4000) { askedPic[id] = Date.now(); go(); } };
+  function wantPics() { if (P && net && !S) P.seats.forEach(x => x.look && x.look.pic && askPic(x.look.pic, () => net.send('h', { t: 'getpic', p: pid, id: x.look.pic }))); }
+  function saveProf() { store.set(slot(), prof); if (acc.user) { clearTimeout(saveT); saveT = setTimeout(cloudSave, 1200); } }
+  async function cloudSave() {
+    if (!acc.user) return; const at = slot();
+    try { const d = await acc.save(cleanName($('name').value) || 'لاعب', prof); if (at !== slot()) return; const p = PG.clean(d); if (p.xp !== prof.xp && prof.last === p.last) { prof = p; store.set(at, prof); applyLook(); } saveMsg = 'محفوظة في حسابك'; }
+    catch (e) { saveMsg = 'ما انحفظت للحين: ' + e.message; }
+    if ($('me').open && meTab === 'acc') drawMe();
+  }
+  async function cloudLoad() { // بعد الدخول: حساب جديد ياخذ إنجازات الضيف، والقديم يرجع محفوظه
+    const guest = PG.clean(store.get('prof_guest')), here = PG.clean(store.get(slot())), d = await acc.load(), at = store.get(picSlot()), gp = store.get('pic_guest');
+    if (d && d.pic && !(at && !at.ok)) store.set(picSlot(), { id: await picId(d.pic), d: d.pic, ok: true });
+    else if (d && !d.pic && at && at.ok) store.set(picSlot(), null);
+    else if (!d && gp) { store.set(picSlot(), gp); store.set('pic_guest', null); }
+    if (d) { const p = PG.clean(d); prof = here.xp > p.xp ? here : p; if (d.name && !cleanName($('name').value)) { $('name').value = cleanName(d.name); store.set('name', $('name').value); } }
+    else { prof = guest; store.set('prof_guest', PG.blank()); }
+    store.set(slot(), prof); await loadMine(); await cloudSave(); await sendMine();
+  }
+  function applyLook() {
+    document.body.dataset.rug = prof.eq.rug;
+    const lv = PG.levelOf(prof.xp), pct = bar();
+    put($('meChip'), `<span class="pfp">${myFace()}</span><span class="t"><b>${PG.titleOf(lv)}، مستوى ${lv}</b><span class="bar"><i style="width:${pct}%"></i></span></span><span>ملفي</span>`);
+    if (S) { const x = S.seats.find(y => y && y.pid === pid); if (x) { x.look = myLook(); tell(); } } else if (net) hi();
+  }
+  const bar = () => { const l = PG.levelOf(prof.xp), a = PG.needOf(l), b = PG.needOf(l + 1); return Math.min(100, Math.round((prof.xp - a) / (b - a) * 100)); };
+  let meTab = 'look', topList = null, accMode = 'login', accErr = '', busy = false;
+  function drawMe() {
+    const lv = PG.levelOf(prof.xp), T = [['badges', 'الشارات'], ['look', 'المظهر'], ['top', 'المتصدرين'], ['acc', 'الحساب']];
+    const pick = (kind, title, pic) => `<h3>${title}</h3><div class="picks">${PG.KINDS[kind].filter(x => x.id !== 'me' || mine).map(x => { const ok = PG.own(prof, kind, x.id); return `<button data-eq="${kind}:${x.id}" aria-pressed="${prof.eq[kind] === x.id}" ${ok ? '' : 'disabled'}>${pic(x.id)}<span>${x.n}</span>${ok ? '' : `<small>مستوى ${x.lv}</small>`}</button>`; }).join('')}</div>`;
+    const body = {
+      badges: () => `<p class="stats">${[['الجلسات', prof.matches], ['الفوز', prof.wins], ['الجولات', prof.rounds], ['الكبوت', prof.kab]].map(x => `<span><b>${x[1]}</b>${x[0]}</span>`).join('')}</p><div class="badges">${PG.BADGES.map(b => { const has = prof.badges.includes(b.id); return `<div class="${has ? 'got' : ''}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5 5 7-1 1 7 5 6-5 6-1 7-7-1-5 5-5-5-7 1-1-7-5-6 5-6 1-7 7 1Z"/><path d="M12 20l5.500 6L28.500 14"/></svg><div><b>${b.n}</b><small>${b.how}</small></div></div>`; }).join('')}</div>`,
+      look: () => `<div class="up"><label class="file">${mine ? 'غيّر صورتك' : 'ارفع صورتك'}<input type="file" id="picFile" accept="image/*"></label>${mine ? '<button data-nopic="1">احذف صورتي</button>' : ''}</div><p class="bad" role="alert">${picErr}</p>` + pick('av', 'صورتك', id => `<span class="pfp">${id === 'me' ? img(pics.get(mine.id).url) : avatarSVG(id)}</span>`) + pick('back', 'ظهر ورقك', id => `<span class="bk">${backSVG().replace('<svg', `<svg class="b${id}"`)}</span>`) + pick('rug', 'الأرضية', id => `<span class="rg r${id}"></span>`) + '<p class="note">صورتك وظهر ورقك يشوفها كل اللي يلعبون معك. الأرضية عندك أنت بس.</p>',
+      top: () => !acc.ready ? '<p>المتصدرين يشتغلون مع الحسابات، وللحين ما انفتحت.</p>' : !acc.user ? '<p>ادخل حسابك عشان تشوف المتصدرين.</p><button class="main" data-me="acc">الحساب</button>' : !topList ? '<p>نجيب القائمة…</p>' : typeof topList === 'string' ? `<p>${esc(topList)}</p>` : `<table><thead><tr><th></th><th>اللاعب</th><th>المستوى</th><th>النقاط</th></tr></thead><tbody>${topList.map((x, i) => `<tr class="${x.me ? 'sum' : ''}"><td>${i + 1}</td><td>${esc(cleanName(x.name))}</td><td>${PG.levelOf(+x.xp || 0)}</td><td>${+x.xp || 0}</td></tr>`).join('') || '<tr><td colspan="4">للحين ما فيه أحد. كن الأول.</td></tr>'}</tbody></table>`,
+      acc: () => !acc.ready ? '<p>إنجازاتك محفوظة على هذا الجهاز بس. الحسابات للحين ما انفتحت.</p>' : acc.user ? `<p>داخل بحساب <b dir="ltr">${esc(acc.user.email)}</b></p><p class="note">${esc(saveMsg || 'إنجازاتك تنحفظ في حسابك بعد كل جولة.')}</p><div class="btns"><button data-out="1">اطلع من الحساب</button><button data-del="1">احذف حسابي</button></div>`
+        : `<p>${accMode === 'login' ? 'ادخل حسابك وترجع لك إنجازاتك.' : 'حساب جديد يحفظ إنجازاتك وتفتحها من أي جهاز.'}</p><form id="accForm"><label>الإيميل<input name="email" type="email" dir="ltr" autocomplete="email" required></label><label>كلمة المرور<input name="pw" type="password" dir="ltr" minlength="8" autocomplete="${accMode === 'login' ? 'current-password' : 'new-password'}" required></label><p class="bad" role="alert">${esc(accErr)}</p><button class="main" ${busy ? 'disabled' : ''}>${busy ? 'لحظة…' : accMode === 'login' ? 'ادخل' : 'سجل'}</button><button type="button" data-accm="1">${accMode === 'login' ? 'ما عندي حساب' : 'عندي حساب'}</button></form>`
+    };
+    put($('me'), `<div class="mehead"><span class="pfp">${myFace()}</span><div class="t"><h2>${esc(cleanName($('name').value) || 'لاعب')}</h2><b>${PG.titleOf(lv)}، مستوى ${lv}</b><span class="bar"><i style="width:${bar()}%"></i></span><small>${lv >= PG.MAX ? 'وصلت أعلى مستوى' : `باقي ${PG.needOf(lv + 1) - prof.xp} نقطة للمستوى ${lv + 1}`}</small></div></div><div class="tabs">${T.map(t => `<button data-me="${t[0]}" aria-pressed="${meTab === t[0]}">${t[1]}</button>`).join('')}</div><div class="mebody">${body[meTab]()}</div><div class="btns"><button data-close="1">سكر</button></div>`);
+  }
+  async function loadTop() { topList = null; if (acc.user) { try { topList = await acc.top() || []; } catch (e) { topList = e.message; } if ($('me').open && meTab === 'top') drawMe(); } }
+  /* نقاط الجولة، تنحسب مرة وحدة لكل جولة */
+  function gain(g) {
+    const me = P.seats[P.me], mate = P.seats[(P.me + 2) % 4], people = P.seats.filter((x, i) => !x.bot && i !== P.me).length;
+    const r = PG.award(prof, { key: g.id + ':' + g.rounds.length, me: P.me, R: g.result, mine: g.shown.filter(x => x.s === P.me).map(x => x.k), people, mate: !mate.bot, auto: ui.auto || me.auto });
+    if (r) { ui.gain = r; if (!r.auto) { saveProf(); applyLook(); } }
+  }
+  const gainHTML = () => { const r = ui.gain; return !r ? '' : r.auto ? '<p class="note">هذي الجولة لعبها الكمبيوتر عنك، فما فيها نقاط.</p>' : `<div class="gain"><b>+${r.xp} نقطة</b><small>${r.why.map(x => x[0]).join('، ')}${r.half ? '، نصها لأن اللعب ضد الكمبيوتر' : ''}</small><span class="bar"><i style="width:${bar()}%"></i></span>${r.level ? `<b>وصلت مستوى ${r.level}${r.opened.length ? ' وانفتح لك: ' + r.opened.map(x => x.n).join('، ') : ''}</b>` : ''}${r.badges.length ? `<b>شارة جديدة: ${r.badges.map(x => x.n).join('، ')}</b>` : ''}</div>`; };
 
   let S = null, net = null, P = null, code = '', heard = 0, pending = null, solo = false;
 
@@ -18,14 +113,14 @@
   let due = 0, job = null, lastTick = Date.now();
   const human = i => S.seats[i];
   const live = i => human(i) && human(i).on && !human(i).auto;
-  const nameOf = i => human(i) ? human(i).name : BOTS[i];
+  const nameOf = i => human(i) ? human(i).name : BOTS[S.bots[i]][0];
 
   function payload(p) {
     const me = S.seats.findIndex(x => x && x.pid === p);
     if (me < 0) return { full: true };
     return {
       v: S.v, ep: S.ep, me, host: S.seats.findIndex(x => x && x.pid === S.host), opts: S.opts, started: S.started, swap: S.swap, end: S.end || null,
-      seats: [0, 1, 2, 3].map(i => { const x = human(i); return { name: nameOf(i), bot: !x, on: !x || x.on, auto: !!(x && x.auto), u: x ? x.u : '', vc: x && x.on && x.vc || null, mic: !!(x && x.mic) }; }),
+      seats: [0, 1, 2, 3].map(i => { const x = human(i); return { name: nameOf(i), bot: !x, on: !x || x.on, pic: x ? '' : BOTS[S.bots[i]][1], auto: !!(x && x.auto), u: x ? x.u : '', look: x && x.look || null, vc: x && x.on && x.vc || null, mic: !!(x && x.mic) }; }),
       g: S.G ? B.view(S.G, me) : null, left: job && job.limit ? Math.max(0, due - Date.now()) : 0, ack: acks[p] || null
     };
   }
@@ -91,12 +186,16 @@
       if (d.t !== 'hi' || d.gone) return;
       i = S.seats.findIndex(x => !x); if (i < 0) return post(d.p);
       let n = cleanName(d.name) || 'ضيف'; if (S.seats.some(x => x && x.name === n)) n = n.slice(0, 12) + ' ٢';
-      S.seats[i] = { pid: d.p, name: n, on: true, auto: false, u: newId(6) };
+      S.seats[i] = { pid: d.p, name: n, on: true, auto: false, u: newId(6), look: PG.look(d.look) };
       return changed();
     }
     const x = S.seats[i];
     if (d.t === 'msg') return hostMsg(x, d.id, d.x);
     if (d.t === 'sig') return hostSig(x.u, d.to, d.d);
+    if (d.t === 'getpic') { const m = pics.get(d.id); if (m && S.seats.some(y => y && y.look && y.look.pic === d.id)) net.send(d.p, { pic: { id: d.id, d: m.d } }); return; }
+    if (d.t === 'pic') { if (x.look && x.look.pic === d.id && !pics.has(d.id)) addPic(d.id, d.d).then(ok => { if (!ok || !S) return; S.seats.forEach(y => y && y !== x && y.pid !== pid && net.send(y.pid, { pic: { id: d.id, d: d.d } })); render(); }); return; }
+    if (d.t === 'hi' && x.look) askPic(x.look.pic, () => net.send(d.p, { want: x.look.pic }));
+    if (d.t === 'hi') { const lk = PG.look(d.look); if (JSON.stringify(lk) !== JSON.stringify(x.look)) { x.look = lk; return tell(); } }
     if (d.t === 'hi') { const vc = S.opts.voice && typeof d.vc === 'string' ? d.vc.slice(0, 12) : null, mic = !!(vc && d.mic); if (vc !== (x.vc || null) || mic !== !!x.mic) { x.vc = vc; x.mic = mic; return tell(); } }
     if (d.t === 'act' && !(acks[d.p] && acks[d.p].id === d.id)) {
       const err = apply(i, d.p, d.a || {}); acks[d.p] = { id: d.id, err };
@@ -116,7 +215,7 @@
       if (a.k === 'unswap' && S.swap && S.swap.from === i) { S.swap = null; return null; }
       if (a.k === 'draw') { B.shuffle(S.seats); S.swap = null; return null; }
       if (a.k === 'opts') { if ([0, 20, 40, 60].includes(a.time)) S.opts.time = a.time; for (const k of ['qaid', 'voice', 'pub']) if (typeof a[k] === 'boolean') S.opts[k] = a[k]; if (!S.opts.voice) S.seats.forEach(x => { if (x) x.vc = null; }); advert(true); return null; }
-      if (a.k === 'start') { S.G = B.newMatch({ qaid: S.opts.qaid }); S.started = true; S.swap = null; return null; }
+      if (a.k === 'start') { S.bots = drawBots(); S.G = B.newMatch({ qaid: S.opts.qaid }); S.started = true; S.swap = null; return null; }
       return 'ما يصير الحين';
     }
     // تغيير الفرق وسط الجلسة ينهيها، فلازم يوافق لاعب ثاني
@@ -136,8 +235,9 @@
 
   /* ================= الاتصال ================= */
   async function openRoom(old) {
-    S = old || { ep: newId(4), v: 1, code, host: pid, seats: [{ pid, name: myName(), on: true, auto: false, u: newId(6) }, null, null, null], started: false, G: null, swap: null, opts: { time: 40, qaid: true, voice: true, pub: false } };
+    S = old || { ep: newId(4), v: 1, code, host: pid, seats: [{ pid, name: myName(), on: true, auto: false, u: newId(6), look: myLook() }, null, null, null], started: false, G: null, swap: null, opts: { time: 40, qaid: true, voice: true, pub: false } };
     if (S.G && !S.G.claims) { S.G = null; S.started = false; }   // جلسة محفوظة من نسخة أقدم
+    if (!Array.isArray(S.bots) || S.bots.length !== 4) S.bots = drawBots();
     if (S.opts.voice === undefined) S.opts.voice = true;
     S.seats.forEach(x => { if (x) { x.u = x.u || newId(6); x.vc = null; x.mic = false; } });
     S.solo = solo; S.seats.forEach(x => { if (x) last[x.pid] = Date.now(); });
@@ -146,10 +246,10 @@
   }
   async function joinRoom() {
     location.hash = code; heard = Date.now(); say('ندخلك الغرفة…');
-    net = await connect(code, pid, d => { heard = Date.now(); if (d.pong) return netBadge(); if (d.msg) return gotMsg(d.msg); if (d.sig) return voice.signal(d.sig.f, d.sig.d); onState(d); }, () => { if (net && net.up && !P) hi(); netBadge(); });
+    net = await connect(code, pid, d => { heard = Date.now(); if (d.pong) return netBadge(); if (d.msg) return gotMsg(d.msg); if (d.sig) return voice.signal(d.sig.f, d.sig.d); if (d.want) { if (mine && mine.id === d.want) net.send('h', { t: 'pic', p: pid, id: mine.id, d: mine.d }); return; } if (d.pic) { if (P && P.seats.some(x => x.look && x.look.pic === d.pic.id)) addPic(d.pic.id, d.pic.d).then(ok => ok && render()); return; } onState(d); }, () => { if (net && net.up && !P) hi(); netBadge(); });
     hi(); awake();
   }
-  const hi = () => net && net.send('h', { t: 'hi', p: pid, name: myName(), v: P ? P.v : 0, vc: voice.sid, mic: voice.mic });
+  const hi = () => net && net.send('h', { t: 'hi', p: pid, name: myName(), v: P ? P.v : 0, vc: voice.sid, mic: voice.mic, look: myLook() });
   function act(a) {
     if (S) { const i = S.seats.findIndex(x => x && x.pid === pid), e = apply(i, pid, a); if (e) toast(e); else changed(); return; }
     pending = { t: 'act', p: pid, id: newId(8), a, at: Date.now() }; net.send('h', pending); render();
@@ -167,7 +267,7 @@
     netBadge();
     if (!P && Date.now() - heard > 15000 && !$('home').hidden) say(net.up ? 'ما لقينا الغرفة. تأكد من الرمز، ومن إن اللي سواها فاتح الصفحة.' : 'النت ما وصل للخادم. تأكد من اتصالك.');
   }, 250);
-  setInterval(() => { if (!S) hi(); }, 3000);
+  setInterval(() => { if (!S) { hi(); wantPics(); } }, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (S) tick(); else hi(); awake(); } });
   let lock = null;
   async function awake() { try { if ((S || net) && !document.hidden) lock = await navigator.wakeLock.request('screen'); } catch { /* غير مدعوم */ } }
@@ -176,7 +276,7 @@
     if (d.full) { say('الغرفة كاملة، أربعة لاعبين.'); voice.leave(); talk(null); closeAll('result', 'ask', 'qaid', 'more', 'sheet', 'set'); show('home'); if (net && !S) { net.close(); net = null; } P = null; return; }
     if (P && P.ep === d.ep && d.v < P.v) return;
     if (pending && d.ack && d.ack.id === pending.id) { if (d.ack.err) toast(d.ack.err); pending = null; }
-    const first = !P; P = d; P.at = Date.now(); heard = Date.now(); clock(); syncVoice(); render(first);
+    const first = !P; P = d; P.at = Date.now(); heard = Date.now(); clock(); syncVoice(); wantPics(); render(first);
   }
 
   /* ================= الكلام: صوت، دردشة الغرفة، الدردشة العامة، قائمة الغرف ================= */
@@ -363,9 +463,9 @@
     const link = location.origin + location.pathname + '#' + code;
     $('wa').href = 'https://wa.me/?text=' + encodeURIComponent('تعال العب بلوت معنا: ' + link);
     const seat = i => { const x = P.seats[i], r = (i - P.me + 4) % 4, note = !x.on && !x.bot ? 'انقطع' : r === 2 ? 'خويك' : 'خصمك';
-      return `<button data-sit="${i}" class="seat ${['', 'right', 'top', 'left'][r]} t${r % 2}${x.bot ? ' free' : ''}"><div class="fan" style="--n:5">${x.bot ? '' : [0, 1, 2, 3, 4].map(n => backSVG().replace('<svg', `<svg style="--i:${n}"`)).join('')}</div><div class="who"><span class="av">${avatarSVG(x.bot ? 'seat' : '')}</span><small>${note}</small><b>${x.bot ? 'اجلس هنا' : esc(x.name)}</b></div>${micOf(x)}</button>`; };
+      return `<button data-sit="${i}" class="seat ${['', 'right', 'top', 'left'][r]} t${r % 2}${x.bot ? ' free' : ''}"><div class="fan" style="--n:5">${x.bot ? '' : [0, 1, 2, 3, 4].map(n => backSVG().replace('<svg', `<svg class="b${x.look ? x.look.back : 0}" style="--i:${n}"`)).join('')}</div><div class="who"><span class="av">${x.bot ? avatarSVG('seat') : faceOf(x)}</span><small>${note}</small><b>${x.bot ? 'اجلس هنا' : esc(x.name)}</b></div>${micOf(x)}</button>`; };
     put($('seats'), [2, 1, 3].map(r => seat((P.me + r) % 4)).join(''));
-    put($('lobbyMe'), `<div class="who"><span class="av">${avatarSVG()}</span><b>${esc(P.seats[P.me].name)}</b></div>`);
+    put($('lobbyMe'), `<div class="who"><span class="av">${myFace()}</span><b>${esc(P.seats[P.me].name)}</b></div>`);
     const s = P.swap;
     put($('swap'), !s ? '<p>اختاروا الفرق<small>اضغط مكان وتجلس فيه، واللي قدامك خويك. المكان الفاضي يلعب فيه الكمبيوتر.</small></p>' : s.to === P.me ? `<span>${esc(P.seats[s.from].name)} يبي يبدل مكانه معك</span><button data-swap="1">موافق</button><button data-swap="">لا</button>`
       : s.from === P.me ? `<span>ننتظر موافقة ${esc(P.seats[s.to].name)}</span><button data-act="unswap">إلغاء</button>` : `<span>${esc(P.seats[s.from].name)} طلب يبدل مع ${esc(P.seats[s.to].name)}</span>`);
@@ -388,7 +488,7 @@
   function game(first) {
     const g = P.g, me = P.me, rel = s => (s - me + 4) % 4, K = g.K, mt = B.team(me), mine = myTurn(g);
     const key = [g.rounds.length, g.phase, g.turn, g.tricks.length, g.trick.length, g.b && g.b.mode, g.b && g.b.r].join();
-    if (key !== ui.key) { ui.tip = null; ui.why = ''; ui.key = key; if (!g.tricks.length && !g.trick.length && g.phase === 'bid') { ui.claims = []; ui.pick.clear(); ui.note = ''; ui.tray = false; } }
+    if (key !== ui.key) { ui.tip = null; ui.why = ''; ui.key = key; if (!g.tricks.length && !g.trick.length && g.phase === 'bid') { ui.auto = false; ui.gain = null; ui.claims = []; ui.pick.clear(); ui.note = ''; ui.tray = false; } }
     $('us').textContent = g.scores[mt]; $('them').textContent = g.scores[1 - mt];
     put($('kind'), K ? (K.type === 'sun' ? 'صن' : 'حكم ' + suitTxt(K.suit)) + (K.gahwa ? ' قهوة' : MULT[K.mult]) + (K.closed ? ' مقفول' : '') + ' · ' + esc(P.seats[K.buyer].name) : g.b.r === 1 ? 'الدور الأول' : 'الدور الثاني');
 
@@ -397,12 +497,12 @@
       if (!el.firstChild) el.innerHTML = '<div></div><div></div><div></div>';
       const on = ['bid', 'double', 'play'].includes(g.phase) && g.turn === s;
       el.className = (r ? 'seat ' + ['', 'right', 'top', 'left'][r] : 'meSeat') + ' t' + (B.team(s) === mt ? 0 : 1) + (on ? ' turn' : '') + (x.on ? '' : ' off');
-      const n = g.counts[s], note = !x.on ? 'انقطع' : x.auto ? 'لعب تلقائي' : x.bot ? 'كمبيوتر' : r === 2 ? 'خويك' : '';
+      const n = g.counts[s], note = !x.on ? 'انقطع' : x.auto ? 'لعب تلقائي' : x.bot ? 'كمبيوتر' : 'مستوى ' + (x.look ? x.look.lv : 1);
       const said = g.phase === 'bid' ? g.say[s] && ['بس', 'ولا', 'صن', 'حكم', 'أشكل', 'قبلك'].includes(g.say[s].t) ? [g.say[s].t] : []
         : g.declN[s].length && !g.tricks.length ? g.declN[s].map(k => B.NAMES[k]) : K && K.buyer === s ? [K.type === 'sun' ? 'صن' : 'حكم'] : [];
       const tags = `<div class="tags">${g.dealer === s ? '<em>الموزع</em>' : ''}${said.map(t => `<span>${t}</span>`).join('')}</div>`;
-      put(el.children[0], (r ? `<div class="fan" style="--n:${n}">${Array.from({ length: n }, (_, i) => backSVG().replace('<svg', `<svg style="--i:${i}"`)).join('')}</div>` : '') +
-        `<div class="who"><span class="av${on ? ' on' : ''}">${avatarSVG(x.bot ? 'bot' : '')}<i></i></span><small>${note}</small><b>${esc(x.name)}</b></div>${tags}${micOf(x)}`);
+      put(el.children[0], (r ? `<div class="fan" style="--n:${n}">${Array.from({ length: n }, (_, i) => backSVG().replace('<svg', `<svg class="b${x.look ? x.look.back : 0}" style="--i:${i}"`)).join('')}</div>` : '') +
+        `<div class="who"><span class="av${on ? ' on' : ''}">${x.bot ? avatarSVG(botPic(x)) : faceOf(x)}<i></i></span><small>${note}</small><b>${esc(x.name)}</b></div>${tags}${micOf(x)}`);
       const t = g.say[s];
       if (t && t.n !== ui.says[s]) { ui.says[s] = t.n; if (!first) { sfx(t.t === 'سوا' ? 'sawa' : ''); el.children[2].innerHTML = ''; } if (!first) el.children[1].innerHTML = `<div class="say">${esc(t.t)}</div>`; }
       else if (!t) { ui.says[s] = 0; el.children[1].innerHTML = ''; }
@@ -426,7 +526,7 @@
     const acts = !$('panel').innerHTML; $('acts').hidden = !acts;
     $('qaidBtn').hidden = !P.opts.qaid; $('qaidBtn').disabled = !['play', 'trick', 'sawa'].includes(g.phase);
     $('sawaBtn').disabled = !(mine && B.canSawa(g, me)); $('hintBtn').disabled = !mine;
-    const au = P.seats[me].auto; $('autoBtn').className = au ? 'on' : ''; $('autoBtn').textContent = au ? 'ألعب أنا' : 'العب عني';
+    const au = P.seats[me].auto; if (au) ui.auto = true; $('autoBtn').className = au ? 'on' : ''; $('autoBtn').textContent = au ? 'ألعب أنا' : 'العب عني';
     if (mine && !ui.turn) beep(620, .22, .14); ui.turn = mine;
     const en = P.end ? P.seats.find(x => x.u === P.end) : null;
     put($('end'), !en ? '' : en === P.seats[me] ? '<span>ننتظر أحد يوافق على تغيير الفرق</span><button data-act="unend">إلغاء</button>' : `<span>${esc(en.name)} يبي تغيير الفرق، وتنتهي الجلسة</span><button data-agree="1">موافق</button><button data-agree="">نكمل</button>`);
@@ -457,20 +557,21 @@
   function results(g, mt) {
     if (g.phase !== 'result' && g.phase !== 'over') { closeAll('result'); return; }
     const k = g.rounds.length + g.phase; if (ui.round === k) return; ui.round = k;
+    gain(g);
     const R = g.result, u = mt, t = 1 - mt, N = i => esc(P.seats[i].name), us = R.winner === u;
     const row = (n, a) => `<tr><th>${n}</th><td>${a[u] || 0}</td><td>${a[t] || 0}</td></tr>`;
     const over = R.over !== null, head = over ? (R.over === u ? 'فزتوا بالجلسة!' : 'راحت عليكم الجلسة') : R.qaid ? 'قيد!' : R.kab !== null ? 'كبوت!' : R.buyerWon ? 'نجح المشتري' : 'خسر المشتري';
     const why = R.qaid ? (R.qaid.type === 'sawa' ? (R.qaid.right ? `سوا ${N(R.qaid.target)} ما كانت صحيحة` : `سوا ${N(R.qaid.target)} صحيحة، والقيد على ${N(R.qaid.by)}`) : R.qaid.right ? `${N(R.qaid.by)} قيد ${N(R.qaid.target)}: ${VIOL[R.qaid.type]}` : `${N(R.qaid.by)} قيد ${N(R.qaid.target)} غلط`)
       : `${N(R.buyer)} شرى ${R.type === 'sun' ? 'صن' : 'حكم ' + AI.SN[R.suit]}${R.gahwa ? ' قهوة' : MULT[R.mult]}${R.sawa !== null ? '، وانتهت بسوا ' + N(R.sawa) : ''}`;
     const pic = over ? (R.over === u ? 'win' : 'lose') : R.qaid ? 'qaid' : R.kab !== null ? 'kaboot' : R.buyerWon ? 'made' : 'down', PK = self.BALOOT_PACK || { images: [] };
-    $('result').innerHTML = `${PK.images.includes(pic) ? `<div class="blast pic"><img src="${PK.dir + pic + '.' + PK.ext}" alt="${head}"></div>` : R.kab !== null || R.qaid ? `<div class="blast"><svg viewBox="0 0 300 120" aria-hidden="true"><path d="M60 45L38 30L30 34L12 14M38 30L42 10L30 2M55 75L30 82L24 98L6 104M240 40L262 26L258 8M262 26L286 18M250 78L276 86L282 106M276 86L298 80M150 96L146 112L156 119"/></svg><b>${R.qaid ? 'قيد' : 'كبوت'}</b></div>` : `<h2>${head}</h2>`}<p>${over ? head + ' ' : ''}${why}. ${R.pts[u] === R.pts[t] ? 'تعادلتوا بالنقاط' : R.pts[u] > R.pts[t] ? 'الجولة لكم' : 'الجولة لهم'}.</p><table><thead><tr><th></th><th>لنا</th><th>لهم</th></tr></thead><tbody>${R.qaid ? '' : row('الأكلات', R.raw.map((x, i) => x - (R.ground === i ? 10 : 0))) + row('الأرض', [0, 1].map(i => R.ground === i ? 10 : 0))}${row('المشاريع', R.proj.map(x => x * (R.type === 'sun' ? 5 : 10)))}${row('البلوت', R.bal.map(x => x * 10))}<tr class="sum"><th>النتيجة</th><td>${R.pts[u]}</td><td>${R.pts[t]}</td></tr><tr class="sum"><th>المجموع</th><td>${g.scores[u]}</td><td>${g.scores[t]}</td></tr></tbody></table>
+    $('result').innerHTML = `${PK.images.includes(pic) ? `<div class="blast pic"><img src="${PK.dir + pic + '.' + PK.ext}" alt="${head}"></div>` : R.kab !== null || R.qaid ? `<div class="blast"><svg viewBox="0 0 300 120" aria-hidden="true"><path d="M60 45L38 30L30 34L12 14M38 30L42 10L30 2M55 75L30 82L24 98L6 104M240 40L262 26L258 8M262 26L286 18M250 78L276 86L282 106M276 86L298 80M150 96L146 112L156 119"/></svg><b>${R.qaid ? 'قيد' : 'كبوت'}</b></div>` : `<h2>${head}</h2>`}<p>${over ? head + ' ' : ''}${why}. ${R.pts[u] === R.pts[t] ? 'تعادلتوا بالنقاط' : R.pts[u] > R.pts[t] ? 'الجولة لكم' : 'الجولة لهم'}.</p><table><thead><tr><th></th><th>لنا</th><th>لهم</th></tr></thead><tbody>${R.qaid ? '' : row('الأكلات', R.raw.map((x, i) => x - (R.ground === i ? 10 : 0))) + row('الأرض', [0, 1].map(i => R.ground === i ? 10 : 0))}${row('المشاريع', R.proj.map(x => x * (R.type === 'sun' ? 5 : 10)))}${row('البلوت', R.bal.map(x => x * 10))}<tr class="sum"><th>النتيجة</th><td>${R.pts[u]}</td><td>${R.pts[t]}</td></tr><tr class="sum"><th>المجموع</th><td>${g.scores[u]}</td><td>${g.scores[t]}</td></tr></tbody></table>${gainHTML()}
       <div class="btns">${over ? '<button class="main" data-act="rematch">جلسة جديدة</button><button data-act="lobby">غيّروا الفرق</button>' : '<button class="main" data-act="next">الجولة الجاية</button>'}</div>`;
     closeAll('ask', 'qaid', 'more', 'sheet'); if (!$('result').open) $('result').showModal();
     if (R.kab !== null || R.qaid) sfx('boom'); else if (us && files.win) sfx('win'); else beep(us ? 780 : 240, .4, .15);
   }
 
   const open = {
-    rules() { }, rooms() { goPublic(); setTimeout(drawRooms); },
+    rules() { }, me() { accErr = ''; drawMe(); if (meTab === 'top') loadTop(); }, rooms() { goPublic(); setTimeout(drawRooms); },
     set() {
       const O = P.opts, sel = (id, t, l, v) => `<label>${t}<select id="${id}">${l.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
       $('set').innerHTML = `<h2>إعدادات الغرفة</h2>${solo ? '' : sel('oPub', 'مين يدخل؟', [['', 'خاصة: بالرابط أو الرمز'], ['1', 'عامة: تطلع في الغرف المفتوحة']], O.pub ? '1' : '') + sel('oVoice', 'الكلام', [['1', 'صوت وكتابة'], ['', 'كتابة فقط بدون مايكات']], O.voice ? '1' : '')}${sel('oTime', 'وقت الدور', [[20, '20 ثانية'], [40, '40 ثانية'], [60, 'دقيقة'], [0, 'مفتوح']], O.time)}${sel('oQaid', 'القيد', [['1', 'شغال'], ['', 'ممنوع الغلط']], O.qaid ? '1' : '')}<form method="dialog"><button class="main">تمام</button></form>`;
@@ -480,7 +581,7 @@
       $('sheet').innerHTML = `<h2>النشرة</h2><table><thead><tr><th>الجولة</th><th>لنا</th><th>لهم</th></tr></thead><tbody>${g.rounds.map(r => { s[0] += r.pts[u]; s[1] += r.pts[1 - u]; return `<tr><td>${r.type === 'sun' ? 'صن' : 'حكم'}${MULT[r.mult]}${r.qaid ? '، قيد' : r.kab ? '، كبوت' : ''}</td><td>${r.pts[u]}</td><td>${r.pts[1 - u]}</td></tr>`; }).join('') || '<tr><td colspan="3">ما انتهت أي جولة للحين</td></tr>'}<tr class="sum"><td>المجموع</td><td>${g.scores[u]}</td><td>${g.scores[1 - u]}</td></tr></tbody></table>${g.tricks.length ? `<h3>آخر أكلة</h3><div class="cards">${g.tricks[g.tricks.length - 1].cards.map(p => cardSVG(p.c)).join('')}</div>` : ''}<p class="note">الفوز من 152.</p><form method="dialog"><button>سكر</button></form>`;
     },
     more() {
-      $('more').innerHTML = `<h2>المزيد</h2>${solo ? '' : `<p>رمز الغرفة: <b dir="ltr">${code}</b></p>`}<div class="grid">${solo ? '' : '<button data-copy="1">انسخ الرابط</button>'}<button data-open="rules">القوانين</button><button data-snd="1">${sound ? 'اقفل أصوات اللعبة' : 'شغل أصوات اللعبة'}</button><button data-act="lobby">غيّر الفرق</button><button data-quit="1">اطلع</button></div>${P.host === P.me ? '<p class="note">خل صفحتك مفتوحة، لأن اللعب ماشي من جهازك.</p>' : ''}<form method="dialog"><button>سكر</button></form>`;
+      $('more').innerHTML = `<h2>المزيد</h2>${solo ? '' : `<p>رمز الغرفة: <b dir="ltr">${code}</b></p>`}<div class="grid">${solo ? '' : '<button data-copy="1">انسخ الرابط</button>'}<button data-open="me">ملفي</button><button data-open="rules">القوانين</button><button data-snd="1">${sound ? 'اقفل أصوات اللعبة' : 'شغل أصوات اللعبة'}</button><button data-act="lobby">غيّر الفرق</button><button data-quit="1">اطلع</button></div>${P.host === P.me ? '<p class="note">خل صفحتك مفتوحة، لأن اللعب ماشي من جهازك.</p>' : ''}<form method="dialog"><button>سكر</button></form>`;
     }
   };
   let qd = { target: null, type: null };
@@ -510,6 +611,13 @@
       else { ui.claims = ui.claims.filter(x => x.k !== d.pk); ui.note = ''; }
       render();
     }
+    else if (d.me) { meTab = d.me; accErr = ''; if (meTab === 'top') loadTop(); drawMe(); }
+    else if (d.eq) { const [k, id] = d.eq.split(':'); if (PG.own(prof, k, id)) { prof.eq[k] = id; saveProf(); applyLook(); drawMe(); } }
+    else if (d.nopic) dropPic();
+    else if (d.accm) { accMode = accMode === 'login' ? 'new' : 'login'; accErr = ''; drawMe(); }
+    else if (d.out) { clearTimeout(saveT); cloudSave().then(() => acc.logout()).then(async () => { prof = PG.clean(store.get(slot())); await loadMine(); drawMe(); }); }
+    else if (d.del) { $('ask').innerHTML = '<h2>تحذف حسابك؟</h2><p>تروح نقاطك وشاراتك نهائيًا وما ترجع.</p><div class="btns"><button class="main" data-del2="1">احذف نهائيًا</button><button data-close="1">تراجع</button></div>'; $('ask').showModal(); }
+    else if (d.del2) { dlg.close(); const at = slot(), ap = picSlot(); acc.remove().then(async () => { store.set(at, null); store.set(ap, null); prof = PG.clean(store.get(slot())); await loadMine(); drawMe(); toast('انحذف حسابك'); }, er => { saveMsg = er.message; drawMe(); }); }
     else if (d.talk) talk(tab ? null : d.talk);
     else if (d.tab) talk(d.tab);
     else if (d.shut) talk(null);
@@ -551,7 +659,7 @@
     $('menu').innerHTML = `<p>${esc(p.name)}</p>` + (i === P.me
       ? !V ? '<small>هذا أنت</small>' : b('data-mic="1"', !voice.on ? 'ادخل الصوت' : voice.mic ? 'اقفل مايكي' : 'افتح مايكي') + (voice.on ? b('data-deaf="1"', voice.deaf ? 'ارفع الدفن' : 'دفن') + b('data-hang="1"', 'اطلع من الصوت') : '')
       : p.bot ? (P.started ? '<small>كمبيوتر، ما له صوت</small>' : b(`data-sit="${i}"`, 'اجلس هنا'))
-      : `<small>${!p.on ? 'انقطع' : muteV.has(p.u) ? 'معطيه ميوت' : !V ? 'كتابة فقط' : !p.vc ? 'ما دخل الصوت' : p.mic ? 'مايكه شغال' : 'مايكه مقفل'}</small>` + (V && p.vc && voice.on ? `<label>صوته<input type="range" min="0" max="100" value="${Math.round(voice.vol(p.u) * 100)}" data-vol="${p.u}"></label>` : '') + b(`data-mv="${p.u}"`, muteV.has(p.u) ? 'شيل الميوت' : 'ميوت') + (P.started ? '' : b(`data-sit="${i}"`, 'بدّل مكانك معه')) + b('data-tab="room"', 'الدردشة'));
+      : `<small>${!p.on ? 'انقطع' : muteV.has(p.u) ? 'معطيه ميوت' : !V ? 'كتابة فقط' : !p.vc ? 'ما دخل الصوت' : p.mic ? 'مايكه شغال' : 'مايكه مقفل'}</small>` + (V && p.vc && voice.on ? `<label>صوته<input type="range" min="0" max="100" value="${Math.round(voice.vol(p.u) * 100)}" data-vol="${p.u}"></label>` : '') + (p.look ? `<small>${PG.titleOf(p.look.lv)}، مستوى ${p.look.lv}</small>` : '') + b(`data-mv="${p.u}"`, muteV.has(p.u) ? 'شيل الميوت' : 'ميوت') + (P.started ? '' : b(`data-sit="${i}"`, 'بدّل مكانك معه')) + b('data-tab="room"', 'الدردشة'));
     const m = $('menu'); m.hidden = false; openedAt = Date.now();
     m.style.left = Math.max(6, Math.min(x, innerWidth - m.offsetWidth - 6)) + 'px'; m.style.top = Math.max(6, Math.min(y, innerHeight - m.offsetHeight - 6)) + 'px';
   }
@@ -570,6 +678,13 @@
   }, true);
   $('menu').addEventListener('input', e => { if (e.target.dataset.vol) voice.vol(e.target.dataset.vol, e.target.value / 100); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); }); addEventListener('resize', shut);
+  $('me').addEventListener('change', e => { if (e.target.id === 'picFile' && e.target.files[0]) setPic(e.target.files[0]); });
+  $('me').addEventListener('submit', async e => {
+    if (e.target.id !== 'accForm') return; e.preventDefault(); if (busy) return;
+    const f = new FormData(e.target), em = String(f.get('email')).trim(), pw = String(f.get('pw')); busy = true; accErr = ''; e.target.querySelector('.main').disabled = true;
+    try { await (accMode === 'login' ? acc.login(em, pw) : acc.signup(em, pw)); await cloudLoad(); accMode = 'login'; } catch (er) { accErr = er.message; }
+    busy = false; memo.delete($('me')); drawMe(); const i = $('me').querySelector('[name=email]'); if (i) i.value = em;
+  });
   $('qaidBtn').onclick = () => { qd = { target: null, type: null }; qaidDialog(); };
   $('projBtn').onclick = () => { ui.tray = !ui.tray; ui.pick.clear(); ui.why = ''; render(); };
   $('sawaBtn').onclick = () => act({ k: 'sawa' });
@@ -591,6 +706,7 @@
   $('enter').onclick = () => { code = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return say('رمز الغرفة ست خانات.'); if (needName()) guard(joinRoom); };
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });
   $('name').value = store.get('name') || ''; $('code').value = readCode();
+  loadMine(); if (acc.user) cloudLoad().catch(() => { });
   $('fan').innerHTML = ['HQ', 'SK', 'HA', 'DJ'].map((c, i) => cardSVG(c).replace('<svg', `<svg style="--i:${i}"`)).join('');
   const old = store.get('host');
   show('home');

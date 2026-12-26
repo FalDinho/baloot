@@ -18,6 +18,7 @@
   <h1 id="logo">جلسة بلوت</h1>
   <div id="fan"></div>
   <div class="join">
+    <button id="meChip" data-open="me"></button>
     <p>سوّ غرفة، أرسل الرابط لأخوياك، والناقص يلعب بداله الكمبيوتر.</p>
     <label for="name">اسمك</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="مثلاً: أبو فهد">
@@ -89,6 +90,7 @@
 <dialog id="sheet"></dialog>
 <dialog id="qaid"></dialog>
 <dialog id="rooms"></dialog>
+<dialog id="me"></dialog>
 <dialog id="set"></dialog>
 <dialog id="more"></dialog>
 <dialog id="ask"></dialog>
@@ -111,6 +113,8 @@
     <p>إذا الدور عليك تبدأ وكل ورقك ياكل، قل سوا. ينكشف ورقك، والخصم يقول صحيحة أو يقيد. إذا طلعت غلط تخسر الجولة، وإذا طلعت صحيحة يخسر اللي قيد.</p>
     <h3>القيد</h3>
     <p>إذا شفت خصم قطع نوع وهو عنده، أو ما دق، أو ما كبّر، أو بدأ بحكم في المقفول: اضغط قيدها واختر اللاعب والمخالفة. القيد الصحيح يعطيكم الجولة كاملة، والغلط يعطيها لهم.</p>
+    <h3>النقاط والمستويات</h3>
+    <p>كل جولة تكملها بنفسك تعطيك نقاط، وتزيد مع الفوز والكبوت والسوا والقيد والمشاريع. اللعب ضد الكمبيوتر بس يعطي نصها، والجولة اللي فيها «العب عني» ما تنحسب. كل ما زاد مستواك انفتحت لك صور وورق وأرضيات.</p>
     <h3>الحسبة</h3>
     <p>المشتري لازم ما يقل عن الخصم بالأبناط والمشاريع، وإلا راح كل شيء للخصم. الكبوت 44 في الصن و25 في الحكم. أول فريق يوصل 152 يفوز، وإذا وصلوا سوا فالأعلى.</p>
     <p class="note">تختلف بعض التفاصيل من جلسة لجلسة. هذي القوانين المطبقة هنا.</p>
@@ -124,6 +128,8 @@
 <script src="pack.js"></script>
 <script src="cards.js"></script>
 <script src="voice.js"></script>
+<script src="progress.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

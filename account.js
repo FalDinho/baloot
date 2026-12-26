@@ -1,0 +1,36 @@
+/* حساب اللاعب على Supabase. إذا الرابط والمفتاح فاضيين، الإنجازات تنحفظ على الجهاز بس.
+   المفتاح هنا هو المفتاح العام (publishable)، مسموح يكون ظاهر. لا تحط المفتاح السري هنا أبدًا. */
+self.BALOOT_DB = { url: '', key: '' };
+
+self.makeAccount = function (cfg, store) {
+  const A = { ready: !!(cfg.url && cfg.key), get user() { return ses ? ses.user : null; } };
+  let ses = A.ready ? store.get('ses') : null, fresh = null;
+  const keep = s => { ses = s; store.set('ses', s); };
+  const MSG = [[/already.registered|already.exists/i, 'هذا الإيميل مسجل من قبل. ادخل بدل ما تسجل.'], [/invalid login|invalid_credentials/i, 'الإيميل أو كلمة المرور غلط.'], [/password/i, 'كلمة المرور ضعيفة. خلها 8 خانات أو أكثر.'], [/rate|too.many/i, 'محاولات كثيرة. انتظر شوي وجرب.'], [/email/i, 'تأكد من الإيميل.']];
+  async function call(path, body, token) {
+    let r; try { r = await fetch(cfg.url + path, { method: 'POST', headers: { apikey: cfg.key, 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) }); }
+    catch { throw Object.assign(Error('ما وصلنا للخادم. تأكد من النت.'), { net: true }); }
+    const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { /* رد مو JSON */ }
+    if (!r.ok) { const m = String(d && (d.error_code || d.code) || '') + ' ' + String(d && (d.msg || d.message || d.error_description) || ''); throw Object.assign(Error((MSG.find(x => x[0].test(m)) || [0, 'صار خطأ في الحساب. جرب مرة ثانية.'])[1]), { status: r.status }); }
+    return d;
+  }
+  const take = d => { if (!d || !d.access_token) return false; keep({ at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, user: { id: d.user.id, email: d.user.email } }); return true; };
+  async function token() {
+    if (!ses) throw Error('سجل دخولك أول.');
+    if (Date.now() < ses.exp - 60000) return ses.at;
+    // تجديد واحد في نفس الوقت، لأن رمز التجديد يستخدم مرة وحدة
+    fresh = fresh || call('/auth/v1/token?grant_type=refresh_token', { refresh_token: ses.rt }).then(take).finally(() => { fresh = null; });
+    try { await fresh; } catch (e) { if (!e.net) keep(null); throw e; }
+    return ses.at;
+  }
+  const rpc = async (name, body) => call('/rest/v1/rpc/' + name, body, await token());
+  A.signup = async (email, password) => { if (!take(await call('/auth/v1/signup', { email, password }))) throw Error('وصلك إيميل تأكيد. افتحه وبعدها ادخل.'); };
+  A.login = async (email, password) => { take(await call('/auth/v1/token?grant_type=password', { email, password })); };
+  A.logout = async () => { const s = ses; keep(null); if (s) call('/auth/v1/logout?scope=local', {}, s.at).catch(() => { }); };
+  A.load = () => rpc('my_profile');
+  A.save = (name, data) => rpc('save_progress', { p_name: name, p_data: data });
+  A.savePic = d => rpc('save_pic', { p_pic: d });
+  A.top = () => rpc('top_players');
+  A.remove = async () => { await rpc('delete_me'); keep(null); };
+  return A;
+};
