@@ -175,9 +175,20 @@
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .7; g.gain.value = vol;
     s.connect(f).connect(g).connect(ctx.destination); s.start(ctx.currentTime + at);
   }
+  // ملفات الصوت تتحمل بعد أول لمسة، لأن الجوال ما يسمح بالصوت قبلها
+  const files = {};
+  async function wake() {
+    try {
+      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); } else ctx = new AudioContext();
+      if (wake.done) return; wake.done = true;
+      for (const [k, f] of Object.entries((self.BALOOT_PACK || {}).sounds || {})) fetch(f).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { files[k] = b; }).catch(() => { });
+    } catch { /* بدون صوت */ }
+  }
+  document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
   function sfx(k) {
     if (!sound) return;
-    const file = ((self.BALOOT_PACK || {}).sounds || {})[k]; if (file) { new Audio(file).play().catch(() => { }); return; }
+    if (k === 'play') k = ['play', 'play2', 'play3'].filter(x => files[x])[Math.floor(Math.random() * 3)] || k;
+    if (files[k]) { try { const s = ctx.createBufferSource(); s.buffer = files[k]; s.connect(ctx.destination); s.start(); } catch { /* بدون صوت */ } return; }
     try {
       ctx = ctx || new AudioContext();
       if (k === 'play') { hiss(0, .05, 3200, .5); hiss(.03, .09, 700, .9); }
@@ -244,7 +255,7 @@
       put(el.children[0], (r ? `<div class="fan" style="--n:${n}">${Array.from({ length: n }, (_, i) => backSVG().replace('<svg', `<svg style="--i:${i}"`)).join('')}</div>` : '') +
         `<div class="who"><span class="av${on ? ' on' : ''}">${avatarSVG()}<i></i></span><b>${esc(x.name)}</b>${note ? `<small>${note}</small>` : ''}</div>${tags}`);
       const t = g.say[s];
-      if (t && t.n !== ui.says[s]) { ui.says[s] = t.n; if (!first) el.children[1].innerHTML = `<div class="say">${esc(t.t)}</div>`; }
+      if (t && t.n !== ui.says[s]) { ui.says[s] = t.n; if (!first) sfx(t.t === 'سوا' ? 'sawa' : CHAT.includes(t.t) ? 'chat' : ''); if (!first) el.children[1].innerHTML = `<div class="say">${esc(t.t)}</div>`; }
       else if (!t) { ui.says[s] = 0; el.children[1].innerHTML = ''; }
     }
 
@@ -296,7 +307,7 @@
     $('result').innerHTML = `${R.kab !== null || R.qaid ? `<div class="blast"><svg viewBox="0 0 300 120" aria-hidden="true"><path d="M60 45L38 30L30 34L12 14M38 30L42 10L30 2M55 75L30 82L24 98L6 104M240 40L262 26L258 8M262 26L286 18M250 78L276 86L282 106M276 86L298 80M150 96L146 112L156 119"/></svg><b>${R.qaid ? 'قيد' : 'كبوت'}</b></div>` : `<h2>${head}</h2>`}<p>${over ? head + ' ' : ''}${why}. ${R.pts[u] === R.pts[t] ? 'تعادلتوا بالنقاط' : R.pts[u] > R.pts[t] ? 'الجولة لكم' : 'الجولة لهم'}.</p><table><thead><tr><th></th><th>لنا</th><th>لهم</th></tr></thead><tbody>${R.qaid ? '' : row('الأكلات', R.raw.map((x, i) => x - (R.ground === i ? 10 : 0))) + row('الأرض', [0, 1].map(i => R.ground === i ? 10 : 0))}${row('المشاريع', R.proj.map(x => x * (R.type === 'sun' ? 5 : 10)))}${row('البلوت', R.bal.map(x => x * 10))}<tr class="sum"><th>النتيجة</th><td>${R.pts[u]}</td><td>${R.pts[t]}</td></tr><tr class="sum"><th>المجموع</th><td>${g.scores[u]}</td><td>${g.scores[t]}</td></tr></tbody></table>
       <div class="btns">${over ? (boss ? '<button class="main" data-act="rematch">جلسة جديدة</button><button data-act="lobby">غيّروا الفرق</button>' : '<p>ننتظر صاحب الغرفة يبدأ جلسة جديدة</p>') : boss ? '<button class="main" data-act="next">الجولة الجاية</button>' : '<button data-close="1">تمام</button>'}</div>`;
     closeAll('ask', 'qaid', 'chat', 'more', 'sheet'); if (!$('result').open) $('result').showModal();
-    if (R.kab !== null || R.qaid) sfx('boom'); else beep(us ? 780 : 240, .4, .15);
+    if (R.kab !== null || R.qaid) sfx('boom'); else if (us && files.win) sfx('win'); else beep(us ? 780 : 240, .4, .15);
   }
 
   const open = {
@@ -324,7 +335,7 @@
   function quit() { if (S) { store.set('host', null); S = null; } else if (net) act({ k: 'leave' }); setTimeout(() => { location.href = location.pathname + location.search; }, 350); }
 
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, dlg = b.closest('dialog');
+    const b = e.target.closest('button'); if (!b || b.disabled) return; if (!b.dataset.c) sfx('click'); const d = b.dataset, dlg = b.closest('dialog');
     if (d.open) { if (dlg) dlg.close(); open[d.open](); $(d.open).showModal(); }
     else if (d.sit) { if (+d.sit !== P.me) act({ k: 'sit', i: +d.sit }); }
     else if (d.swap !== undefined) act({ k: 'swap', ok: !!d.swap });
@@ -346,7 +357,7 @@
       if (!v) return playCard(d.c);
       const msg = { revoke: 'عندك من نفس النوع ولازم تتبعه.', notrump: 'الأكلة للخصم ولازم تدق بحكم.', noover: 'لازم تكبر بالحكم.', closed: 'الحكم مقفول، ما تبدأ بحكم.' }[v];
       $('ask').innerHTML = `<h2>هذي مخالفة</h2><p>${msg}${P.opts.qaid ? ' تقدر تلعبها، بس لو انتبهوا وقيدوك تروح الجولة.' : ''}</p><div class="btns"><button class="main" data-close="1">ألعب غيرها</button>${P.opts.qaid ? `<button data-anyway="${d.c}">ألعبها بكيفي</button>` : ''}</div>`;
-      $('ask').showModal();
+      sfx('error'); $('ask').showModal();
     }
   });
   $('qaidBtn').onclick = () => { qd = { target: null, type: null }; qaidDialog(); };

@@ -94,7 +94,7 @@ header.bar button{font-size:13px;max-width:96px}
 /* الطاولة المائلة وصور اللاعبين */
 #board{overflow:hidden}
 #rug{width:min(112cqw,118cqh,760px);aspect-ratio:1.12;top:54%;transform:translate(-50%,-50%) perspective(900px) rotateX(42deg);border:min(4.5cqw,26px) solid #5b2219;outline:3px solid #d9a032;outline-offset:-10px;background-size:20% auto}
-#rug.img{border:0;outline:0}
+#rug.img{border:0;outline:0;box-shadow:none;border-radius:0;aspect-ratio:1.143;filter:drop-shadow(0 10px 8px #5a371488)}
 .seat{width:112px}.top{top:2px}.left,.right{top:40%}
 .who{overflow:visible;padding:22px 6px 4px;margin-top:12px}.fan{height:52px}
 .meSeat .who{display:grid;padding-top:24px}
@@ -105,7 +105,7 @@ header.bar button{font-size:13px;max-width:96px}
 .tags{display:grid;justify-items:center;direction:rtl}.tags em,.tags span{font:600 13px/1.5 "Readex Pro",Tahoma,sans-serif;padding:1px 12px;border-radius:0 0 7px 7px;background:#ffd21f;color:#1c1718}.tags span{background:#fffaf0}
 .meSeat .tags{display:none}.say{color:#ffe14a;font-size:18px;padding:8px 16px}
 #upcard>div{width:min(25cqw,30cqh,130px)}
-#trick{top:58%}#upcard{top:54%}#upcard>div{width:min(25cqw,25cqh,130px)}.left{left:max(4px,calc(50% - 59cqh - 50px))}.right{right:max(4px,calc(50% - 59cqh - 50px))}
+#trick{top:55%;z-index:4}#upcard{top:54%}#upcard>div{width:min(25cqw,25cqh,130px)}.left{left:max(4px,calc(50% - 59cqh - 50px))}.right{right:max(4px,calc(50% - 59cqh - 50px))}
 #panel{padding:8px 10px;min-height:84px;background:var(--wood2);color:var(--cream)}
 #panel button{min-height:52px;font-size:18px;flex:1 1 0;max-width:210px;background:#e9dcc3;color:var(--ink)}#panel button.main{background:var(--red);color:#fff}
 #panel .chip{flex:0 1 auto;min-height:44px;font-size:16px}
