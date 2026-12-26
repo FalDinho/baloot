@@ -13,21 +13,41 @@
 </head>
 <body>
 
+<div id="load" role="status">
+  <div class="box">
+    <div class="suits" aria-hidden="true"><i>&#9829;&#xFE0E;</i><i>&#9824;&#xFE0E;</i><i>&#9830;&#xFE0E;</i><i>&#9827;&#xFE0E;</i></div>
+    <b class="ttl">جلسة بلوت</b>
+    <p>بلوت سعودي مع أصدقائك</p>
+    <div class="track"><span></span></div>
+    <div class="ln"><span>جارٍ التحميل</span><span class="pc" dir="ltr">0%</span></div>
+  </div>
+</div>
+
 <main id="home" hidden>
   <div class="rug"></div>
   <h1 id="logo">جلسة بلوت</h1>
   <div id="fan"></div>
   <div class="join">
-    <button id="meChip" data-open="me"></button>
-    <p>أنشئ غرفة وأرسل الرابط لأصدقائك، والكمبيوتر يلعب مكان الناقص.</p>
-    <label for="name">اسمك</label>
-    <input id="name" maxlength="14" autocomplete="nickname" placeholder="مثال: أبو فهد">
-    <button id="create" class="main">أنشئ غرفة</button>
+    <button id="meChip" data-metab="look"></button>
+    <div class="who1"><label for="name">اسمك</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="مثال: أبو فهد"></div>
+    <p id="mini" class="mini"></p>
+    <div class="pad">
+      <button id="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>أنشئ غرفة</button>
+      <button id="solo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3ZM9 20h6M12 16v4"/></svg>ضد الكمبيوتر</button>
+      <button id="playNow"><b>العب بلوت</b><small>أقرب غرفة مفتوحة</small></button>
+      <button data-open="rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4ZM13 4h7v7h-7ZM4 13h7v7H4ZM13 13h7v7h-7Z"/></svg>الغرف المفتوحة</button>
+      <button data-open="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2ZM9 9h6M9 13h6"/></svg>القوانين</button>
+    </div>
     <div class="code"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" aria-label="رمز الغرفة" placeholder="رمز الغرفة"><button id="enter">دخول</button></div>
-    <div class="two"><button data-open="rooms">الغرف المفتوحة</button><button data-talk="pub">الدردشة العامة</button></div>
-    <div class="two"><button id="solo">العب ضد الكمبيوتر</button><button data-open="rules">القوانين</button></div>
     <p id="homeErr" class="err" role="alert"></p>
   </div>
+  <nav class="dockbar" aria-label="القائمة">
+    <button data-talk="pub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg>الدردشة</button>
+    <button data-metab="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 15v4M8 20h8"/></svg>المتصدرون</button>
+    <button data-metab="badges"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8Z"/></svg>الشارات</button>
+    <button data-metab="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l6-9 4 6 2-3 4 6ZM4 20h16"/></svg>المظهر</button>
+    <button data-metab="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5 20c0-4 3-6 7-6s7 2 7 6"/></svg>الحساب</button>
+  </nav>
 </main>
 
 <main id="lobby" class="scene" hidden>
@@ -61,7 +81,7 @@
     <div id="upcard"></div>
     <div id="trick"></div>
     <div id="s2" class="seat top"></div><div id="s1" class="seat right"></div><div id="s3" class="seat left"></div>
-    <div id="shown"></div>
+    <div id="piles"></div><div id="shown"></div>
     <div id="net" role="status"></div>
     <div id="end" role="status"></div>
     <div id="hand"></div>
@@ -113,6 +133,8 @@
     <p>إذا كان الدور لك لتبدأ وكانت كل أوراقك رابحة فقل سوا. تُكشف أوراقك، ويقول الخصم صحيحة أو يقيّد. إذا كانت غير صحيحة خسرت الجولة، وإذا كانت صحيحة خسرها من قيّد.</p>
     <h3>القيد</h3>
     <p>إذا رأيت خصمًا لم يتبع النوع وهو لديه، أو لم يقطع بالحكم، أو لم يلعب الأكبر، أو بدأ بالحكم في المقفول: اضغط قيد، ثم اختر اللاعب والمخالفة. القيد الصحيح يمنحكم الجولة كاملة، والخاطئ يمنحها لهم.</p>
+    <h3>وقت الدور والغياب</h3>
+    <p>لكل دور 15 ثانية. إذا فات وقتك لعب الكمبيوتر بدلًا منك، وإذا فات دورين متتاليين صرت غائبًا (AFK) ويكمل عنك. اضغط «سألعب بنفسي» لتعود. إذا انتهت الجولة وأنت غائب خرجت من الجلسة تلقائيًا.</p>
     <h3>النقاط والمستويات</h3>
     <p>كل جولة تكملها بنفسك تمنحك نقاطًا، وتزيد مع الفوز والكبوت والسوا والقيد والمشاريع. اللعب ضد الكمبيوتر وحده يمنح نصفها، والجولة التي تستخدم فيها «العب بدلًا مني» لا تُحسب. كلما ارتفع مستواك فُتحت لك صور وأوراق وأرضيات.</p>
     <h3>حساب الجولة</h3>

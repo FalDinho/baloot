@@ -176,6 +176,7 @@
     if (!doubleOptions(G, s).some(o => o.k === a.k && !!o.closed === !!a.closed)) return false;
     const K = G.K, d = G.d;
     if (a.k === 'pass') {
+      say(G, s, 'بس');
       if (d.stage === 0 && d.q.length) G.turn = d.q.shift(); else beginPlay(G);
       return true;
     }
