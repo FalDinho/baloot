@@ -9,7 +9,7 @@
   };
   const col = s => s === 'H' || s === 'D' ? RED : INK;
   const pip = (s, x, y, k, flip) => `<path d="${PIP[s]}" fill="${col(s)}" transform="translate(${x} ${y}) scale(${k})${flip ? ' rotate(180)' : ''}"/>`;
-  const L = 32, R = 68, M = 50;
+  const L = 34, R = 67, M = 50.5;
   const LAY = {
     7: [[L, 34], [R, 34], [M, 53], [L, 72.5], [R, 72.5], [L, 111], [R, 111]],
     8: [[L, 34], [R, 34], [M, 53], [L, 72.5], [R, 72.5], [M, 92], [L, 111], [R, 111]],
@@ -42,28 +42,27 @@
   const PK = root.BALOOT_PACK || { images: [] }, has = n => PK.images.includes(n), url = n => PK.dir + n + '.' + PK.ext;
   const photo = n => `<image href="${url(n)}" width="100" height="145" preserveAspectRatio="xMidYMid slice" clip-path="url(#cr)"/>`;
   const icon = (n, x, y, w, flip) => `<image href="${url(n)}" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''}"/>`;
-  const mark = (s, x, y, k, flip) => has(s) ? pip(s, x, y, k, flip).replace('<path', `<path stroke="${GOLD}" stroke-width="1.5" paint-order="stroke" stroke-linejoin="round"`) : pip(s, x, y, k, flip); // الصغيرة لون صريح بحد ذهبي عشان تنقرأ على الجوال
   PK.images.forEach(n => { new Image().src = url(n); });
 
-  for (const [n, sel] of [['rug', '#rug'], ['bg', '#game']]) if (has(n)) { const e = document.querySelector(sel); if (e) { e.style.background = `url(${url(n)}) center/${n === 'bg' ? 'cover' : '100% 100%'}`; e.classList.add('img'); } }
-  root.avatarSVG = () => has('avatar') ? `<img src="${url('avatar')}" alt="">` : '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 9C19 9 16 18 16 27C16 37 12 43 9 50Q30 62 51 50C48 43 44 37 44 27C44 18 41 9 30 9Z" fill="#fdf3df"/><path d="M22 24Q30 18 38 24V32C38 39 34 43 30 43S22 39 22 32Z" fill="#8a6f58"/><path d="M17.500 20Q30 11 42.500 20M17 23.500Q30 14.500 43 23.500" fill="none" stroke="#1c1718" stroke-width="2.400"/></svg>';
+  for (const [n, sel] of [['rug', '.rug'], ['bg', '.table']]) if (has(n)) for (const e of document.querySelectorAll(sel)) { { e.style.background = `url(${url(n)}) center/${n === 'bg' ? 'cover' : '100% 100%'}`; e.classList.add('img'); } }
+  for (const [n, v, q] of [['home', '--home', 'pic'], ['home-m', '--homem', 'picm']]) if (has(n)) { const e = document.getElementById('home'); e.style.setProperty(v, `url(${url(n)})`); e.classList.add(q); }
+  if (has('logo')) document.getElementById('logo').innerHTML = `<img src="${url('logo')}" alt="جلسة بلوت">`;
+  root.avatarSVG = kind => kind && has(kind) ? `<img src="${url(kind)}" alt="">` : kind === 'seat' ? '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 18V42M18 30H42" stroke="#46302a" stroke-width="5" stroke-linecap="round"/></svg>' : has('avatar') ? `<img src="${url('avatar')}" alt="">` : '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 9C19 9 16 18 16 27C16 37 12 43 9 50Q30 62 51 50C48 43 44 37 44 27C44 18 41 9 30 9Z" fill="#fdf3df"/><path d="M22 24Q30 18 38 24V32C38 39 34 43 30 43S22 39 22 32Z" fill="#8a6f58"/><path d="M17.500 20Q30 11 42.500 20M17 23.500Q30 14.500 43 23.500" fill="none" stroke="#1c1718" stroke-width="2.400"/></svg>';
 
   root.cardSVG = function (c) {
     const s = c[0], r = c[1], k = col(s), n = r === 'T' ? '10' : r;
-    const idx = `<text x="${r === 'T' ? 10.5 : 10}" y="19" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${r === 'T' ? 17 : 19}" ${r === 'T' ? 'textLength="16" lengthAdjust="spacingAndGlyphs"' : ''} fill="${k}">${n}</text>${pip(s, 10, 29, .62)}`;
-    const corner = has('frame') ? `<g transform="translate(5 4.5) scale(.98)">${idx}</g>` : idx;
+    // ورقة بيضاء نظيفة: رقم كبير وعلامة تحته في الزاوية، لأن اليد ما يبان منها إلا طرفها
+    const corner = `<text x="13.5" y="26" text-anchor="middle" font-family="'Readex Pro',Arial,sans-serif" font-weight="600" font-size="27" ${r === 'T' ? 'textLength="23" lengthAdjust="spacingAndGlyphs"' : ''} fill="${k}">${n}</text>${pip(s, 13.5, 40, .82)}`;
     let mid;
-    if (has(r)) { // أيقونة مطرزة فوق، ومقلوبها تحت، والعلامة بينهم
-      const top = icon(r, 50, 42, 44);
-      mid = `${top}<g transform="rotate(180 50 72.5)">${top}</g>${mark(s, 50, 72.5, .72)}`;
-    } else if (has(s) && !WHO[r]) mid = r === 'A' ? icon(s, 50, 72.5, 58) : `<g transform="translate(50 72.5) scale(.84) translate(-50 -72.5)">${LAY[r].map(([x, y]) => mark(s, x, y, .98, y > 73)).join('')}</g>`;
+    if (has(r)) { // الإطار المطرز حول الأيقونة، ومقلوبها تحت
+      const top = icon(r, 53, 44.5, 45);
+      mid = `<g>${has('frame') ? `<image href="${url('frame')}" x="27" y="13" width="52" height="119" preserveAspectRatio="none"/>` : ''}</g><g transform="translate(0 0)">${top.replace('translate(53', 'translate(53')}</g><g transform="rotate(180 53 72.5)">${top}</g>${pip(s, 53, 72.5, .78)}`;
+    } else if (r === 'A') mid = has(s) ? icon(s, 50, 72.5, 62) : pip(s, 50, 72.5, 2.6);
     else if (WHO[r]) {
-      const half = `<g>${WHO[r](k)}${pip(s, 25, 23, .62)}</g>`;
-      mid = `<rect x="17" y="10" width="66" height="125" rx="3" fill="${k === RED ? '#fbe9cf' : '#eef0e4'}"/><g clip-path="url(#ch)">${half}</g><g transform="rotate(180 50 72.5)"><g clip-path="url(#ch)">${half}</g></g>${band(69.5, k)}<rect x="17" y="10" width="66" height="125" rx="3" fill="none" stroke="${k}" stroke-width="1.1"/>`;
-    } else if (r === 'A') {
-      mid = `<g transform="translate(50 70)">${Array.from({ length: 16 }, (_, i) => `<path d="M0-33L3.4-28L0-24.5L-3.4-28Z" fill="${i % 2 ? GOLD : k}" transform="rotate(${i * 22.5})"/>`).join('')}</g>${pip(s, 50, 70, 1.95)}<path d="M50 60l5 8-5 8-5-8Z" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="50" cy="68" r="1.5" fill="#fff"/>`;
-    } else mid = LAY[r].map(([x, y]) => pip(s, x, y, .86, y > 73)).join('');
-    return `<svg viewBox="0 0 100 145" aria-hidden="true"><rect x=".5" y=".5" width="99" height="144" rx="7" fill="#fffefb" stroke="#b8a88d"/>${has('frame') ? photo('frame') : ''}${mid}${corner}<g transform="rotate(180 50 72.5)">${corner}</g></svg>`;
+      const half = `<g>${WHO[r](k)}</g>`;
+      mid = `<g transform="translate(53 72.5) scale(.8 .92) translate(-50 -72.5)"><rect x="17" y="10" width="66" height="125" rx="3" fill="${k === RED ? '#fbe9cf' : '#eef0e4'}"/><g clip-path="url(#ch)">${half}</g><g transform="rotate(180 50 72.5)"><g clip-path="url(#ch)">${half}</g></g>${band(69.5, k)}<rect x="17" y="10" width="66" height="125" rx="3" fill="none" stroke="${k}" stroke-width="1.1"/></g>`;
+    } else mid = LAY[r].map(([x, y]) => pip(s, x, y, r === '7' || r === '8' ? 1.08 : .98, y > 73)).join('');
+    return `<svg viewBox="0 0 100 145" aria-hidden="true"><rect x=".5" y=".5" width="99" height="144" rx="7" fill="#fff" stroke="#c9c2b6"/>${mid}${corner}<g transform="rotate(180 50 72.5)">${corner}</g></svg>`;
   };
   root.backSVG = () => '<svg viewBox="0 0 100 145" aria-hidden="true"><use href="#back"/></svg>';
   root.suitSVG = s => `<svg class="su" viewBox="-12 -12 24 25" aria-hidden="true"><path d="${PIP[s]}" fill="${col(s)}"/></svg>`;

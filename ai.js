@@ -108,7 +108,7 @@
   }
   function choosePlay(V, N) {
     const K = V.K, me = V.me, L = B.legal(V.hand, V.trick, K, me), t = B.team(me);
-    const proj = !V.tricks.length ? B.projectsOf(V.hand, K.type).map((_, i) => i) : undefined;
+    const proj = !V.tricks.length ? B.projectsOf(V.hand, K.type).map(p => ({ k: p.k, cards: p.cards })) : undefined;
     if (L.length === 1) return { k: 'play', c: L[0], proj };
     const info = known(V), score = L.map(() => 0);
     for (let i = 0; i < (N || 70); i++) {

@@ -80,6 +80,18 @@
     });
     return best.sort((a, b) => rankProj(b) - rankProj(a)).map(p => ({ ...p, pts: PROJ[type][p.k] }));
   }
+  /* مشروع أعلنه لاعب: يرجع المشروع إذا صحيح، أو null إذا الورق ما يطابق اللي قاله */
+  function checkClaim(hand, type, a) {
+    if (!a || !Array.isArray(a.cards) || !(a.k in PROJ[type])) return null;
+    const c = a.cards; if (c.length < 3 || c.length > 5 || new Set(c).size !== c.length || !c.every(x => hand.includes(x))) return null;
+    const i = c.map(x => SEQ.indexOf(x[1])).sort((x, y) => x - y);
+    let p = null;
+    if (c.every(x => x[0] === c[0][0]) && i.every((x, n) => !n || x === i[n - 1] + 1))
+      p = { k: ['sra', 'fifty', 'hundred'][c.length - 3], quad: false, top: i[i.length - 1], cards: i.map(x => c[0][0] + SEQ[x]).reverse() };
+    else if (c.length === 4 && i[0] === i[3] && i[0] >= SEQ.indexOf('T'))
+      p = { k: c[0][1] === 'A' && type === 'sun' ? 'four' : 'hundred', quad: true, top: i[0], cards: SUITS.map(s => s + c[0][1]) };
+    return p && p.k === a.k ? { ...p, pts: PROJ[type][p.k] } : null;
+  }
   const rankProj = p => VALUE[p.k] * 100 + (p.quad ? 50 : 0) + p.top;
 
   /* ---------- المباراة ---------- */
@@ -92,7 +104,7 @@
     G.hands = [[], [], [], []];
     for (let p = 0; p < 4; p++) G.hands[atPos(G, p)] = d.splice(0, 5);
     G.up = d.shift(); G.deck = d;
-    Object.assign(G, { phase: 'bid', b: { r: 1, mode: 'normal', q: [], hok: null, sun: null }, K: null, d: null, trick: [], tricks: [], viol: [], say: [null, null, null, null], decl: [[], [], [], []], projTeam: null, balSeat: null, bal: false, sawa: null, result: null });
+    Object.assign(G, { phase: 'bid', b: { r: 1, mode: 'normal', q: [], hok: null, sun: null }, K: null, d: null, trick: [], tricks: [], viol: [], say: [null, null, null, null], decl: [[], [], [], []], claims: [[], [], [], []], projTeam: null, balSeat: null, bal: false, sawa: null, result: null });
     G.turn = atPos(G, 0);
   }
   function say(G, s, t) { G.say[s] = { t, n: ++G.sayN }; }
@@ -183,9 +195,13 @@
     const K = G.K, hand = G.hands[s], v = violation(a.c, hand, G.trick, K, s);
     if (v && !G.opts.qaid) return false;
     if (!G.tricks.length && Array.isArray(a.proj)) {
-      const mine = projectsOf(hand, K.type);
-      G.decl[s] = mine.filter((_, i) => a.proj.includes(i));
-      if (G.decl[s].length) say(G, s, G.decl[s].map(p => NAMES[p.k]).join(' و'));
+      const used = [];
+      for (const x of a.proj.slice(0, 2)) {
+        if (!x || !NAMES[x.k]) continue;
+        let p = checkClaim(hand, K.type, x); if (p && p.cards.some(c => used.includes(c))) p = null;
+        G.claims[s].push({ k: x.k, ok: !!p }); if (p) { G.decl[s].push(p); used.push(...p.cards); }
+      }
+      if (G.claims[s].length) say(G, s, G.claims[s].map(p => NAMES[p.k]).join(' و'));
     }
     for (const x of G.viol) if (x.seat === s && !x.shown) {
       const t = isTrump(a.c, K);
@@ -217,6 +233,7 @@
     G.turn = w; G.phase = 'play'; return true;
   }
   function settleProjects(G) {
+    for (let s = 0; s < 4; s++) if (G.claims[s].some(x => !x.ok)) say(G, s, 'مشروع غلط، ما ينحسب');
     let best = -1;
     for (let p = 0; p < 4; p++) for (const x of G.decl[atPos(G, p)]) if (rankProj(x) > best) { best = rankProj(x); G.projTeam = team(atPos(G, p)); }
   }
@@ -330,7 +347,7 @@
     const V = {
       me: s, opts: G.opts, scores: G.scores, rounds: G.rounds, dealer: G.dealer, phase: G.phase, turn: G.turn, up: G.up,
       hand: G.hands[s], counts: G.hands.map(h => h.length), K: G.K, trick: G.trick, tricks: G.tricks, say: G.say,
-      b: G.b, d: G.d, projTeam: G.projTeam, declN: G.decl.map(l => l.map(p => p.k)), bal: G.bal, result: G.result,
+      b: G.b, d: G.d, projTeam: G.projTeam, declN: G.claims.map(l => l.map(p => p.k)), bal: G.bal, result: G.result,
       shown: G.projTeam === null ? [] : [0, 1, 2, 3].filter(x => team(x) === G.projTeam).flatMap(x => G.decl[x].map(p => ({ s: x, k: p.k, cards: p.cards }))),
       sawa: G.sawa ? { by: G.sawa.by, ok: G.sawa.ok, hand: G.hands[G.sawa.by] } : null
     };
@@ -338,6 +355,6 @@
     return clone(V);
   }
 
-  const api = { SUITS, SEQ, SUN, TRUMP, NAMES, team, partner, next, pos, fullDeck, shuffle, isTrump, points, power, winning, violation, legal, projectsOf, newMatch, startRound, act, step, nextRound, sawaValid, canSawa, finish, view, clone };
+  const api = { SUITS, SEQ, SUN, TRUMP, NAMES, team, partner, next, pos, fullDeck, shuffle, isTrump, points, power, winning, violation, legal, projectsOf, checkClaim, newMatch, startRound, act, step, nextRound, sawaValid, canSawa, finish, view, clone };
   if (typeof module !== 'undefined') module.exports = api; else root.Baloot = api;
 })(this);

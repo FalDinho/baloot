@@ -14,56 +14,82 @@
 <body>
 
 <main id="home" hidden>
-  <div class="poster"><div id="fan"></div></div>
+  <div class="rug"></div>
+  <h1 id="logo">جلسة بلوت</h1>
+  <div id="fan"></div>
   <div class="join">
-    <h1>جلسة بلوت</h1>
-    <p>سوّ غرفة، أرسل الرابط لأخوياك، واختاروا مين مع مين. الناقص يلعب بداله الكمبيوتر.</p>
+    <p>سوّ غرفة، أرسل الرابط لأخوياك، والناقص يلعب بداله الكمبيوتر.</p>
     <label for="name">اسمك</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="مثلاً: أبو فهد">
     <button id="create" class="main">سوّ غرفة</button>
     <div class="code"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" aria-label="رمز الغرفة" placeholder="رمز الغرفة"><button id="enter">ادخل</button></div>
+    <div class="two"><button data-open="rooms">الغرف المفتوحة</button><button data-talk="pub">الدردشة العامة</button></div>
     <div class="two"><button id="solo">العب ضد الكمبيوتر</button><button data-open="rules">القوانين</button></div>
     <p id="homeErr" class="err" role="alert"></p>
   </div>
 </main>
 
-<main id="lobby" hidden>
-  <header><h1>اختاروا الفرق</h1><p>اضغط كرسي فاضي وتجلس فيه. إذا فيه أحد، يوصله طلب تبديل.</p></header>
-  <div class="share"><div><small>رمز الغرفة</small><b id="roomCode"></b></div><button id="copy">انسخ الرابط</button><a id="wa" target="_blank" rel="noopener">أرسله واتساب</a></div>
-  <div id="seats"></div>
-  <div id="swap"></div>
-  <div id="opts"></div>
-  <div id="lobbyBtns"></div>
+<main id="lobby" class="scene" hidden>
+  <header class="side">
+    <div class="score share"><span>رمز الغرفة</span><b id="roomCode"></b></div>
+    <button id="copy" class="share">نسخ الرابط</button>
+    <a id="wa" class="share" target="_blank" rel="noopener">واتساب</a>
+    <button data-talk="room">الدردشة<i class="n"></i></button>
+    <button data-mic="1">المايك</button>
+    <button data-quit="1">اطلع</button>
+  </header>
+  <div class="stage"><div class="table">
+    <div class="rug"></div>
+    <div id="seats"></div>
+    <div id="swap"></div>
+    <div id="opts"></div>
+    <div class="dock"><div class="row"></div><div id="lobbyMe" class="meSeat"></div><div id="lobbyBtns" class="acts"></div></div>
+  </div></div>
 </main>
 
-<main id="game" hidden>
-  <header class="bar">
-    <button data-open="chat">تعابير</button>
-    <button data-open="sheet">النشرة</button>
+<main id="game" class="scene" hidden>
+  <header class="side">
     <div class="score"><div><span>لنا</span><b id="us">0</b></div><div><span>لهم</span><b id="them">0</b></div><p id="kind"></p></div>
-    <button id="snd">الصوت</button>
+    <button data-open="sheet">النشرة</button>
+    <button data-talk="room">الدردشة<i class="n"></i></button>
+    <button data-mic="1">المايك</button>
     <button data-open="more">المزيد</button>
   </header>
-  <div id="board">
-    <div id="net" role="status"></div>
-    <div id="rug"></div>
+  <div class="stage"><div class="table">
+    <div class="rug"></div>
     <div id="upcard"></div>
-    <div id="s2" class="seat top"></div><div id="s1" class="seat right"></div><div id="s3" class="seat left"></div>
     <div id="trick"></div>
+    <div id="s2" class="seat top"></div><div id="s1" class="seat right"></div><div id="s3" class="seat left"></div>
     <div id="shown"></div>
-    <div id="s0" class="meSeat"></div>
-  </div>
-  <div id="hand"></div>
-  <div id="panel" aria-live="polite"></div>
-  <footer class="bar">
-    <button id="qaidBtn">قيدها</button><button id="sawaBtn">سوا</button><button id="hintBtn">ساعدني</button><button id="autoBtn">العب عني</button>
-  </footer>
+    <div id="net" role="status"></div>
+    <div id="end" role="status"></div>
+    <div id="hand"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="dock">
+      <div id="tray" hidden></div>
+      <div class="row"><button id="hintBtn">ساعدني</button><button id="autoBtn">العب عني</button></div>
+      <div id="s0" class="meSeat"></div>
+      <div id="panel" class="acts"></div>
+      <div id="acts" class="acts"><button id="sawaBtn">سوا</button><button id="projBtn">المشاريع</button><button id="qaidBtn">قيدها</button></div>
+    </div>
+  </div></div>
 </main>
+
+<aside id="talk" aria-label="الدردشة" hidden>
+  <div class="tabs"><button data-tab="room">غرفتنا</button><button data-tab="pub">العامة</button><button data-shut="1">سكر</button></div>
+  <div id="people"></div>
+  <div id="log" role="log"></div>
+  <div id="quick"></div>
+  <form id="sayForm"><input id="sayText" maxlength="120" autocomplete="off" aria-label="رسالتك" placeholder="اكتب رسالتك"><button>أرسل</button></form>
+</aside>
+
+<div id="menu" role="menu" hidden></div>
 
 <dialog id="result"></dialog>
 <dialog id="sheet"></dialog>
 <dialog id="qaid"></dialog>
-<dialog id="chat"></dialog>
+<dialog id="rooms"></dialog>
+<dialog id="set"></dialog>
 <dialog id="more"></dialog>
 <dialog id="ask"></dialog>
 <dialog id="rules">
@@ -78,7 +104,7 @@
     <p>لازم تتبع النوع. في الحكم: إذا ما عندك النوع والأكلة للخصم لازم تدق بحكم، وتكبر إذا تقدر. إذا الأكلة لخويك العب اللي تبي. وإذا انلعب حكم لازم تكبر على الخصم إذا تقدر.</p>
     <h3>المشاريع</h3>
     <table><tr><th></th><th>صن</th><th>حكم</th></tr><tr><th>سرا: ثلاث متسلسلة</th><td>4</td><td>2</td></tr><tr><th>خمسين: أربع متسلسلة</th><td>10</td><td>5</td></tr><tr><th>مية: خمس متسلسلة، أو أربع صور أو عشرات</th><td>20</td><td>10</td></tr><tr><th>أربع إكك</th><td>40</td><td>10</td></tr><tr><th>بلوت: شايب وبنت الحكم</th><td></td><td>2</td></tr></table>
-    <p>تعلنها مع أول ورقة. الفريق صاحب أكبر مشروع يحسب كل مشاريعه، والثاني ما يحسب شيء. إذا تساوت فالأولوية للي يلعب قبل.</p>
+    <p>أنت اللي تعلنها، وما أحد ينبهك. قبل تلعب أول ورقة اضغط المشاريع، حدد أوراقك، واختر النوع. إذا طلع المشروع غلط أو نسيته ما ينحسب. البلوت ينحسب لحاله. الفريق صاحب أكبر مشروع يحسب كل مشاريعه، والثاني ما يحسب شيء. إذا تساوت فالأولوية للي يلعب قبل.</p>
     <h3>الدبل</h3>
     <p>في الحكم: دبل، ثري، فور، ثم قهوة تنهي المباراة. المقفول يعني ما تبدأ بحكم إلا إذا ما عندك غيره. في الصن: دبل فقط، وللفريق اللي ما تعدى 100 إذا المشتري فوق 100. الفايز في المدبولة ياخذ الكل. المشاريع تتضاعف مرة وحدة، والبلوت ما يتضاعف.</p>
     <h3>السوا</h3>
@@ -97,6 +123,7 @@
 <script src="net.js"></script>
 <script src="pack.js"></script>
 <script src="cards.js"></script>
+<script src="voice.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
