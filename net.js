@@ -1,7 +1,7 @@
 /* الاتصال بين الأجهزة: رسائل مشفرة برمز الغرفة تمر عبر وسطاء MQTT عامين ومجانيين.
    نتصل بأكثر من وسيط بنفس الوقت، فلو طاح واحد تكمل اللعبة على الثاني. */
 (function (root) {
-  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   const enc = new TextEncoder(), dec = new TextDecoder();
   const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
   function packet(head, body) {

@@ -1,6 +1,6 @@
 /* حساب اللاعب على Supabase. إذا الرابط والمفتاح فاضيين، الإنجازات تنحفظ على الجهاز بس.
    المفتاح هنا هو المفتاح العام (publishable)، مسموح يكون ظاهر. لا تحط المفتاح السري هنا أبدًا. */
-self.BALOOT_DB = { url: '', key: '' };
+self.BALOOT_DB = { url: 'https://huxcmzgbizrmgwmhsacf.supabase.co', key: 'sb_publishable_iBSykNHrMFROpTCXH_IIWQ_6FVnJdQl' };
 
 self.makeAccount = function (cfg, store) {
   const A = { ready: !!(cfg.url && cfg.key), get user() { return ses ? ses.user : null; } };
