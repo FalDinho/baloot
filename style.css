@@ -126,7 +126,7 @@ button.seat{background:none;padding:0;min-height:0;border-radius:calc(1.3*var(--
 @media(max-aspect-ratio:9/10){
   .scene{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.stage{grid-area:2/1;margin:0}
   .side{grid-area:1/1;flex-direction:row;gap:6px;padding:max(6px,env(safe-area-inset-top)) 6px 6px}
-  .side button,a#wa{flex:1 1 0;padding:4px 2px;font-size:13px}.scene .share.score{flex:3 1 0;line-height:1.3;padding:3px 2px}.share.score span{font-size:12px;white-space:nowrap}.share b{font-size:15px;letter-spacing:0}#lobby .side button,#lobby a#wa{font-size:12px}#opts{bottom:calc(var(--dh) + 12*var(--u))}#swap{max-width:calc(62*var(--u));translate:-50% 10%}.score{order:0;flex:2.3 1 0;padding:3px 6px;gap:0 6px}.score div{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px}.score b{font-size:23px;line-height:1.2}.score p{font-size:12px;line-height:1.35;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.score .su,#kind .su{width:14px}
+  .side button,a#wa{flex:1 1 0;padding:4px 2px;font-size:13px}.scene .share.score{flex:3 1 0;line-height:1.3;padding:3px 2px}.share.score span{font-size:12px;white-space:nowrap}.share b{font-size:15px;letter-spacing:0}#lobby .side button,#lobby a#wa{font-size:11.5px;padding-inline:0}#opts{bottom:calc(var(--dh) + 12*var(--u))}#swap{max-width:calc(62*var(--u));translate:-50% 10%}.score{order:0;flex:2.3 1 0;padding:3px 6px;gap:0 6px}.score div{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px}.score b{font-size:23px;line-height:1.2}.score p{font-size:12px;line-height:1.35;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.score .su,#kind .su{width:14px}
   .table{--u:min(1cqw,calc(100cqh/150));--s:calc(1.7*var(--u));--pw:14;--A:calc(100cqh - 64*var(--u));--rh:calc(100cqh - 80*var(--u));--rw:calc(88*var(--u));--ra:38deg;--rp:calc(150*var(--u));
     --cy:calc(var(--A) + 5*var(--u) - .5*var(--rh));--rt:calc(var(--cy) - .33*var(--rh));--ty:max(calc(1*var(--u)),calc(var(--rt) - 35*var(--u)));--sy:calc(var(--rt) - 1*var(--u));--sx:calc(37*var(--u));
     --t:calc(21*var(--u));--cw:calc(27*var(--u));--gap:calc(18*var(--u));--hw:calc(97*var(--u));--dw:calc(100*var(--u));--dh:calc(30*var(--u) + env(safe-area-inset-bottom));--vis:calc(34*var(--u));--row:calc(12*var(--u));--me:calc(19*var(--u));--f:calc(5*var(--u));
@@ -173,6 +173,7 @@ button.seat{background:none;padding:0;min-height:0;border-radius:calc(1.3*var(--
 .list{display:grid;gap:8px;margin-top:12px}.room{display:flex;align-items:center;gap:10px;border-top:1px solid #cdb58c;padding-top:8px}.room>div{flex:1}.room small{display:block}
 #set label{display:block;font-weight:600;margin-top:10px}
 
+.lvl{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}.lvl i{flex:1;height:10px;border-radius:5px;background:#00000030;overflow:hidden}.lvl b{display:block;height:100%;background:#2fae66;transform:scaleX(0);transform-origin:right;transition:transform .2s linear}.dev{display:grid;gap:4px;margin:8px 0;font-size:14px}.dev select{width:100%;min-height:44px;font:inherit}
 /* ملف اللاعب */
 .b1{--h:hue-rotate(150deg)}.b2{--h:hue-rotate(215deg)}.b3{--h:hue-rotate(290deg)}.b4{--h:sepia(1) saturate(2.4) hue-rotate(2deg)}
 .fan svg[class]{filter:var(--h,brightness(1)) drop-shadow(-1px 0 1px #0005)}

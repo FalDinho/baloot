@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>جلسة بلوت</title>
-<meta name="description" content="بلوت سعودي أونلاين مع أصدقائك: غرفة برابط، اختاروا الفرق، والكمبيوتر يكمل الناقص.">
+<meta name="description" content="بلوت سعودي مع أصدقائك عبر الإنترنت: أنشئ غرفة برابط، واختاروا الفرق، والحاسوب يكمل العدد.">
 <meta name="theme-color" content="#2b1a14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 27'%3E%3Crect x='-13' y='-13' width='26' height='27' rx='5' fill='%237d1526'/%3E%3Cpath fill='%23f0dfbd' transform='scale(.8)' d='M0-10C3-5 10-1 10 4C10 8 5 10 1.6 6.6C1.8 9 2.6 10.6 4 12H-4C-2.6 10.6-1.8 9-1.6 6.6C-5 10-10 8-10 4C-10-1-3-5 0-10Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,13 +19,13 @@
   <div id="fan"></div>
   <div class="join">
     <button id="meChip" data-open="me"></button>
-    <p>سوّ غرفة، أرسل الرابط لأخوياك، والناقص يلعب بداله الكمبيوتر.</p>
+    <p>أنشئ غرفة وأرسل الرابط لأصدقائك، والحاسوب يلعب مكان الناقص.</p>
     <label for="name">اسمك</label>
-    <input id="name" maxlength="14" autocomplete="nickname" placeholder="مثلاً: أبو فهد">
-    <button id="create" class="main">سوّ غرفة</button>
-    <div class="code"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" aria-label="رمز الغرفة" placeholder="رمز الغرفة"><button id="enter">ادخل</button></div>
+    <input id="name" maxlength="14" autocomplete="nickname" placeholder="مثال: أبو فهد">
+    <button id="create" class="main">أنشئ غرفة</button>
+    <div class="code"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" aria-label="رمز الغرفة" placeholder="رمز الغرفة"><button id="enter">دخول</button></div>
     <div class="two"><button data-open="rooms">الغرف المفتوحة</button><button data-talk="pub">الدردشة العامة</button></div>
-    <div class="two"><button id="solo">العب ضد الكمبيوتر</button><button data-open="rules">القوانين</button></div>
+    <div class="two"><button id="solo">العب ضد الحاسوب</button><button data-open="rules">القوانين</button></div>
     <p id="homeErr" class="err" role="alert"></p>
   </div>
 </main>
@@ -36,8 +36,8 @@
     <button id="copy" class="share">نسخ الرابط</button>
     <a id="wa" class="share" target="_blank" rel="noopener">واتساب</a>
     <button data-talk="room">الدردشة<i class="n"></i></button>
-    <button data-mic="1">المايك</button>
-    <button data-quit="1">اطلع</button>
+    <button data-mic="1">الميكروفون</button>
+    <button data-quit="1">خروج</button>
   </header>
   <div class="stage"><div class="table">
     <div class="rug"></div>
@@ -53,7 +53,7 @@
     <div class="score"><div><span>لنا</span><b id="us">0</b></div><div><span>لهم</span><b id="them">0</b></div><p id="kind"></p></div>
     <button data-open="sheet">النشرة</button>
     <button data-talk="room">الدردشة<i class="n"></i></button>
-    <button data-mic="1">المايك</button>
+    <button data-mic="1">الميكروفون</button>
     <button data-open="more">المزيد</button>
   </header>
   <div class="stage"><div class="table">
@@ -68,20 +68,20 @@
     <div id="msg" aria-live="polite"></div>
     <div class="dock">
       <div id="tray" hidden></div>
-      <div class="row"><button id="hintBtn">ساعدني</button><button id="autoBtn">العب عني</button></div>
+      <div class="row"><button id="hintBtn">ساعدني</button><button id="autoBtn">العب بدلًا مني</button></div>
       <div id="s0" class="meSeat"></div>
       <div id="panel" class="acts"></div>
-      <div id="acts" class="acts"><button id="sawaBtn">سوا</button><button id="projBtn">المشاريع</button><button id="qaidBtn">قيدها</button></div>
+      <div id="acts" class="acts"><button id="sawaBtn">سوا</button><button id="projBtn">المشاريع</button><button id="qaidBtn">قيد</button></div>
     </div>
   </div></div>
 </main>
 
 <aside id="talk" aria-label="الدردشة" hidden>
-  <div class="tabs"><button data-tab="room">غرفتنا</button><button data-tab="pub">العامة</button><button data-shut="1">سكر</button></div>
+  <div class="tabs"><button data-tab="room">غرفتنا</button><button data-tab="pub">العامة</button><button data-shut="1">إغلاق</button></div>
   <div id="people"></div>
   <div id="log" role="log"></div>
   <div id="quick"></div>
-  <form id="sayForm"><input id="sayText" maxlength="120" autocomplete="off" aria-label="رسالتك" placeholder="اكتب رسالتك"><button>أرسل</button></form>
+  <form id="sayForm"><input id="sayText" maxlength="120" autocomplete="off" aria-label="رسالتك" placeholder="اكتب رسالتك"><button>إرسال</button></form>
 </aside>
 
 <div id="menu" role="menu" hidden></div>
@@ -98,26 +98,26 @@
   <h2>قوانين الجلسة</h2>
   <div class="txt">
     <h3>الشراء</h3>
-    <p>كل لاعب ياخذ خمس ورقات وتنكشف ورقة. أول دور: حكم بنوع المكشوفة، أو صن، أو بس. الأشكل للموزع واللي قبله في الدور الأول، وهو صن بس الورقة تروح لخويه. ثاني دور: حكم بنوع ثاني، أو صن. الصن ياخذ من الحكم، واللي دوره قبل أولى بالصن.</p>
+    <p>يأخذ كل لاعب خمس ورقات وتُكشف ورقة. الدور الأول: حكم بنوع الورقة المكشوفة، أو صن، أو بس. الأشكل للموزع ومن قبله في الدور الأول، وهو صن تذهب فيه الورقة إلى الشريك. الدور الثاني: حكم بنوع آخر، أو صن. الصن يغلب الحكم، ومن دوره أسبق أولى بالصن.</p>
     <h3>قوة الورق وأبناطه</h3>
     <table><tr><th>الصن وغير الحكم</th><td>إكة 11، عشرة 10، شايب 4، بنت 3، ولد 2، والباقي صفر</td></tr><tr><th>الحكم</th><td>ولد 20، تسعة 14، إكة 11، عشرة 10، شايب 4، بنت 3، والباقي صفر</td></tr></table>
-    <p>آخر أكلة عليها 10 أبناط. مجموع الصن 26 نقطة، والحكم 16.</p>
+    <p>للأكلة الأخيرة 10 أبناط. مجموع الصن 26 نقطة، والحكم 16.</p>
     <h3>اللعب</h3>
-    <p>لازم تتبع النوع. في الحكم: إذا ما عندك النوع والأكلة للخصم لازم تدق بحكم، وتكبر إذا تقدر. إذا الأكلة لخويك العب اللي تبي. وإذا انلعب حكم لازم تكبر على الخصم إذا تقدر.</p>
+    <p>يجب أن تتبع النوع. في الحكم: إذا لم يكن لديك النوع وكانت الأكلة للخصم فعليك أن تقطع بالحكم، وأن تلعب أكبر منه إن استطعت. إذا كانت الأكلة لشريكك فالعب ما تشاء. وإذا لُعب الحكم فعليك أن تلعب أكبر من ورقة الخصم إن استطعت.</p>
     <h3>المشاريع</h3>
-    <table><tr><th></th><th>صن</th><th>حكم</th></tr><tr><th>سرا: ثلاث متسلسلة</th><td>4</td><td>2</td></tr><tr><th>خمسين: أربع متسلسلة</th><td>10</td><td>5</td></tr><tr><th>مية: خمس متسلسلة، أو أربع صور أو عشرات</th><td>20</td><td>10</td></tr><tr><th>أربع إكك</th><td>40</td><td>10</td></tr><tr><th>بلوت: شايب وبنت الحكم</th><td></td><td>2</td></tr></table>
-    <p>أنت اللي تعلنها، وما أحد ينبهك. قبل تلعب أول ورقة اضغط المشاريع، حدد أوراقك، واختر النوع. إذا طلع المشروع غلط أو نسيته ما ينحسب. البلوت ينحسب لحاله. الفريق صاحب أكبر مشروع يحسب كل مشاريعه، والثاني ما يحسب شيء. إذا تساوت فالأولوية للي يلعب قبل.</p>
+    <table><tr><th></th><th>صن</th><th>حكم</th></tr><tr><th>سرا: ثلاث متسلسلة</th><td>4</td><td>2</td></tr><tr><th>خمسون: أربع متسلسلة</th><td>10</td><td>5</td></tr><tr><th>مئة: خمس متسلسلة، أو أربع صور أو عشرات</th><td>20</td><td>10</td></tr><tr><th>أربع إكك</th><td>40</td><td>10</td></tr><tr><th>بلوت: شايب وبنت الحكم</th><td></td><td>2</td></tr></table>
+    <p>أنت من يعلنها، ولن ينبهك أحد. قبل أن تلعب ورقتك الأولى اضغط المشاريع، وحدد أوراقك، ثم اختر النوع. إذا كان المشروع غير صحيح أو نسيته فلن يُحسب. البلوت يُحسب تلقائيًا. الفريق صاحب أكبر مشروع يحسب كل مشاريعه، ولا يُحسب للآخر شيء. وإذا تساوت فالأولوية لمن يلعب أولًا.</p>
     <h3>الدبل</h3>
-    <p>في الحكم: دبل، ثري، فور، ثم قهوة تنهي المباراة. المقفول يعني ما تبدأ بحكم إلا إذا ما عندك غيره. في الصن: دبل فقط، وللفريق اللي ما تعدى 100 إذا المشتري فوق 100. الفايز في المدبولة ياخذ الكل. المشاريع تتضاعف مرة وحدة، والبلوت ما يتضاعف.</p>
+    <p>في الحكم: دبل، ثري، فور، ثم قهوة تنهي المباراة. المقفول يعني ألا تبدأ بالحكم إلا إذا لم يكن لديك غيره. في الصن: دبل فقط، وهو للفريق الذي لم يتجاوز 100 إذا كان المشتري فوق 100. الفائز في الجولة المدبولة يأخذ الكل. تتضاعف المشاريع مرة واحدة، ولا يتضاعف البلوت.</p>
     <h3>السوا</h3>
-    <p>إذا الدور عليك تبدأ وكل ورقك ياكل، قل سوا. ينكشف ورقك، والخصم يقول صحيحة أو يقيد. إذا طلعت غلط تخسر الجولة، وإذا طلعت صحيحة يخسر اللي قيد.</p>
+    <p>إذا كان الدور لك لتبدأ وكانت كل أوراقك رابحة فقل سوا. تُكشف أوراقك، ويقول الخصم صحيحة أو يقيّد. إذا كانت غير صحيحة خسرت الجولة، وإذا كانت صحيحة خسرها من قيّد.</p>
     <h3>القيد</h3>
-    <p>إذا شفت خصم قطع نوع وهو عنده، أو ما دق، أو ما كبّر، أو بدأ بحكم في المقفول: اضغط قيدها واختر اللاعب والمخالفة. القيد الصحيح يعطيكم الجولة كاملة، والغلط يعطيها لهم.</p>
+    <p>إذا رأيت خصمًا لم يتبع النوع وهو لديه، أو لم يقطع بالحكم، أو لم يلعب الأكبر، أو بدأ بالحكم في المقفول: اضغط قيد، ثم اختر اللاعب والمخالفة. القيد الصحيح يمنحكم الجولة كاملة، والخاطئ يمنحها لهم.</p>
     <h3>النقاط والمستويات</h3>
-    <p>كل جولة تكملها بنفسك تعطيك نقاط، وتزيد مع الفوز والكبوت والسوا والقيد والمشاريع. اللعب ضد الكمبيوتر بس يعطي نصها، والجولة اللي فيها «العب عني» ما تنحسب. كل ما زاد مستواك انفتحت لك صور وورق وأرضيات.</p>
-    <h3>الحسبة</h3>
-    <p>المشتري لازم ما يقل عن الخصم بالأبناط والمشاريع، وإلا راح كل شيء للخصم. الكبوت 44 في الصن و25 في الحكم. أول فريق يوصل 152 يفوز، وإذا وصلوا سوا فالأعلى.</p>
-    <p class="note">تختلف بعض التفاصيل من جلسة لجلسة. هذي القوانين المطبقة هنا.</p>
+    <p>كل جولة تكملها بنفسك تمنحك نقاطًا، وتزيد مع الفوز والكبوت والسوا والقيد والمشاريع. اللعب ضد الحاسوب وحده يمنح نصفها، والجولة التي تستخدم فيها «العب بدلًا مني» لا تُحسب. كلما ارتفع مستواك فُتحت لك صور وأوراق وأرضيات.</p>
+    <h3>حساب الجولة</h3>
+    <p>يجب ألا يقل المشتري عن الخصم في الأبناط والمشاريع، وإلا ذهب كل شيء للخصم. الكبوت 44 في الصن و25 في الحكم. يفوز أول فريق يصل إلى 152، وإذا وصل الفريقان معًا فالفوز للأعلى.</p>
+    <p class="note">تختلف بعض التفاصيل من جلسة إلى أخرى. هذه هي القوانين المطبقة هنا.</p>
   </div>
   <form method="dialog"><button class="main">فهمت</button></form>
 </dialog>

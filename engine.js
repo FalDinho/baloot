@@ -121,7 +121,7 @@
   function bid(G, s, a) {
     if (!bidOptions(G, s).some(o => o.k === a.k && o.suit === a.suit)) return false;
     const b = G.b;
-    if (a.k === 'confirm') { say(G, s, 'أكدت الحكم'); return contract(G, 'hokum', b.hok.suit, s, s); }
+    if (a.k === 'confirm') { say(G, s, 'أكّدت الحكم'); return contract(G, 'hokum', b.hok.suit, s, s); }
     if (a.k === 'sun' || a.k === 'ashkal') {
       say(G, s, a.k === 'ashkal' ? 'أشكل' : b.mode === 'pri' ? 'قبلك' : 'صن');
       const taker = a.k === 'ashkal' ? partner(s) : s;
@@ -189,7 +189,7 @@
   }
   function beginPlay(G) { G.phase = 'play'; G.turn = atPos(G, 0); }
 
-  const NAMES = { sra: 'سرا', fifty: 'خمسين', hundred: 'مية', four: 'أربعمية' };
+  const NAMES = { sra: 'سرا', fifty: 'خمسين', hundred: 'مئة', four: 'أربعمئة' };
   function play(G, s, a) {
     if (G.phase !== 'play' || G.turn !== s || !G.hands[s].includes(a.c)) return false;
     const K = G.K, hand = G.hands[s], v = violation(a.c, hand, G.trick, K, s);
@@ -233,7 +233,7 @@
     G.turn = w; G.phase = 'play'; return true;
   }
   function settleProjects(G) {
-    for (let s = 0; s < 4; s++) if (G.claims[s].some(x => !x.ok)) say(G, s, 'مشروع غلط، ما ينحسب');
+    for (let s = 0; s < 4; s++) if (G.claims[s].some(x => !x.ok)) say(G, s, 'مشروع غير صحيح، لا يُحسب');
     let best = -1;
     for (let p = 0; p < 4; p++) for (const x of G.decl[atPos(G, p)]) if (rankProj(x) > best) { best = rankProj(x); G.projTeam = team(atPos(G, p)); }
   }

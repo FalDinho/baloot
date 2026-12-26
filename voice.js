@@ -4,7 +4,8 @@ self.makeVoice = function ({ send, muted, change }) {
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   const rnd = () => Math.random().toString(36).slice(2, 10);
   const peers = new Map();
-  const V = { on: false, mic: false, deaf: false, sid: null, canTalk: false };
+  const early = new Map(); // عرض وصل قبل قائمة اللاعبين
+  const V = { devs: [], dev: '', err: '', on: false, mic: false, deaf: false, sid: null, canTalk: false };
   let stream = null, me = '', turn = 0, was = false;
 
   const vol = new Map();
@@ -15,7 +16,7 @@ self.makeVoice = function ({ send, muted, change }) {
   function build(u, p) {
     if (p.pc) { p.pc.onconnectionstatechange = null; p.pc.close(); }
     const pc = p.pc = new RTCPeerConnection({ iceServers: ICE });
-    pc.ontrack = e => { p.audio.srcObject = e.streams[0] || new MediaStream([e.track]); p.audio.play().catch(() => { }); };
+    pc.ontrack = e => { p.audio.srcObject = e.streams[0] || new MediaStream([e.track]); p.audio.play().catch(() => addEventListener('pointerdown', () => p.audio.play().catch(() => { }), { once: true })); };
     pc.onconnectionstatechange = () => {
       if (p.pc !== pc) return;
       const s = pc.connectionState;
@@ -44,6 +45,7 @@ self.makeVoice = function ({ send, muted, change }) {
   }
   V.signal = async (u, d) => {
     const p = peers.get(u);
+    if (V.on && d && d.yours === V.sid && typeof d.o === 'string' && (!p || p.sid !== d.mine)) { early.set(u, d); return; }
     if (!V.on || !p || !d || d.yours !== V.sid || d.mine !== p.sid) return;
     try {
       if (typeof d.o === 'string') {
@@ -62,18 +64,40 @@ self.makeVoice = function ({ send, muted, change }) {
     for (const x of list) if (!peers.has(x.u)) {
       const audio = new Audio(); audio.autoplay = true;
       const p = { sid: x.sid, audio, pc: null, state: 'wait', tries: 0, k: '' }; peers.set(x.u, p);
-      if (me < x.u) offer(x.u, p);
+      if (me < x.u) offer(x.u, p); else if (early.has(x.u)) { const d = early.get(x.u); early.delete(x.u); V.signal(x.u, d); }
     }
     hush();
   };
   V.join = async () => {
     const n = ++turn; let err = null, s = null;
-    try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { err = e && e.name === 'NotAllowedError' ? 'المايك مرفوض من المتصفح، فتسمعهم بس.' : 'ما لقينا مايك، فتسمعهم بس.'; }
+    try { s = await grab(V.dev).catch(e => { if (!V.dev || e.name === 'NotAllowedError') throw e; V.dev = ''; return grab(''); }); }
+    catch (e) { err = WHY[e && e.name] || 'تعذّر تشغيل الميكروفون.'; }
     if (n !== turn) { if (s) s.getTracks().forEach(t => t.stop()); return null; }
-    stream = s; V.on = true; V.deaf = false; V.canTalk = V.mic = !!s; V.sid = rnd(); applyMic(); return err;
+    stream = s; V.err = err || ''; meter(); V.on = true; V.deaf = false; V.canTalk = V.mic = !!s; V.sid = rnd(); applyMic(); await list(); return err;
   };
-  V.leave = () => { turn++; [...peers.keys()].forEach(drop); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; V.on = V.mic = V.deaf = V.canTalk = false; V.sid = null; };
+  const WHY = { NotAllowedError: 'المتصفح يمنع الميكروفون. اسمح به من رمز القفل بجانب عنوان الموقع، ثم اضغط «أعد المحاولة».', NotFoundError: 'لا يوجد ميكروفون موصول بهذا الجهاز.', NotReadableError: 'الميكروفون مشغول ببرنامج آخر. أغلق البرنامج ثم أعد المحاولة.', TypeError: 'هذا المتصفح لا يدعم الميكروفون. افتح الرابط من كروم أو سفاري.' };
+  const grab = id => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(id ? { deviceId: { exact: id } } : {}) } });
+  async function list() {
+    try { V.devs = stream ? (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && !['default', 'communications'].includes(d.deviceId)).map(d => ({ id: d.deviceId, n: d.label })) : []; } catch { V.devs = []; }
+    const t = stream && stream.getAudioTracks()[0], id = t && t.getSettings().deviceId, d = V.devs.find(x => x.id === id) || V.devs.find(x => t && x.n && t.label.includes(x.n)); V.dev = d ? d.id : V.dev;
+  }
+  /* تغيير الميكروفون بدون قطع الاتصال */
+  V.pick = async id => {
+    const n = turn; let s; try { s = await grab(id); } catch (e) { return WHY[e.name] || 'تعذّر تشغيل هذا الميكروفون.'; }
+    if (n !== turn || !stream) { s.getTracks().forEach(t => t.stop()); return null; }
+    stream.getTracks().forEach(t => t.stop()); stream = s; V.dev = id; applyMic(); meter();
+    for (const p of peers.values()) if (p.pc) for (const x of p.pc.getSenders()) if (x.track || p.pc.getSenders().length === 1) x.replaceTrack(s.getAudioTracks()[0]).catch(() => { });
+    return null;
+  };
+  /* مستوى صوتي أنا، ليعرف اللاعب أن ميكروفونه يلتقط */
+  let ac = null, src = null, an = null, buf = null, openAt = 0, heard = false;
+  function meter() {
+    if (src) { src.disconnect(); src = an = null; } heard = false; openAt = Date.now(); if (!stream) return;
+    try { ac = ac || new AudioContext(); ac.resume(); an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(1024); src = ac.createMediaStreamSource(stream); src.connect(an); } catch { an = null; }
+  }
+  V.level = () => { if (!an || !V.mic) { openAt = Date.now(); return 0; } an.getFloatTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x)); if (m > .004) heard = true; return Math.min(1, m * 3); };
+  V.silent = () => !!an && V.mic && ac.state === 'running' && !heard && Date.now() - openAt > 5000;
+  V.leave = () => { turn++; early.clear(); if (src) { src.disconnect(); src = an = null; } V.devs = []; V.err = ''; [...peers.keys()].forEach(drop); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; V.on = V.mic = V.deaf = V.canTalk = false; V.sid = null; };
   V.setMic = b => { V.mic = !!b && V.canTalk; if (V.mic) V.deaf = false; applyMic(); hush(); };
   V.setDeaf = b => { if (b) { was = V.mic; V.deaf = true; V.mic = false; } else { V.deaf = false; V.mic = was && V.canTalk; } applyMic(); hush(); };
   V.hush = hush;

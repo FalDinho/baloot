@@ -138,22 +138,22 @@
     const a = choose(V); if (!a) return null;
     let why = '';
     if (V.phase === 'bid') why = {
-      pass: 'ورقك ما يشيل شراء، قل بس وانتظر.', sun: 'عندك ورق كبير، اشتر صن.', ashkal: 'ورقك زين للصن، والورقة المكشوفة أنفع لخويك.',
-      hokum: 'عندك قوة في ' + SN[a.suit] + '، اشتر حكم.', confirm: 'أكد الحكم، ورقك مناسب له.'
+      pass: 'أوراقك لا تكفي للشراء، قل بس وانتظر.', sun: 'لديك أوراق كبيرة، اشترِ صن.', ashkal: 'أوراقك مناسبة للصن، والورقة المكشوفة أنفع لشريكك.',
+      hokum: 'لديك قوة في ' + SN[a.suit] + '، اشترِ حكم.', confirm: 'أكّد الحكم، فأوراقك مناسبة له.'
     }[a.k];
-    else if (V.phase === 'double') why = a.k === 'pass' ? 'لا تغامر بالتدبيل، عد وكمل.' : 'ورقك قوي عليهم، ارفعها.';
-    else if (a.k === 'sawa') why = 'كل ورقك ياكل ولا عندهم أكبر منه، قل سوا.';
+    else if (V.phase === 'double') why = a.k === 'pass' ? 'لا تغامر بالدبل، وأكمل اللعب.' : 'أوراقك أقوى منهم، ارفعها.';
+    else if (a.k === 'sawa') why = 'كل أوراقك رابحة ولا يملكون أكبر منها، قل سوا.';
     else {
       const n = cardName(a.c), K = V.K;
       if (!V.trick.length) {
         const { rest } = known(V), top = !rest.some(x => x[0] === a.c[0] && B.power(x, K, a.c[0]) > B.power(a.c, K, a.c[0]));
-        why = top ? `ابدأ بـ${n}، ما بقى أكبر منها في نوعها.` : `ابدأ بـ${n} وخل القوي لوقته.`;
+        why = top ? `ابدأ بـ${n}، لم يبقَ أكبر منها في نوعها.` : `ابدأ بـ${n} واحتفظ بالقوي لوقته.`;
       } else {
         const led = V.trick[0].c[0], b = B.winning(V.trick, K), beat = B.power(a.c, K, led) > B.power(b.c, K, led);
-        if (B.legal(V.hand, V.trick, K, V.me).length === 1) why = `ما لك إلا ${n}.`;
-        else if (B.partner(b.s) === V.me && !beat) why = B.points(a.c, K) >= 10 ? `الأكلة لخويك، زيده أبناط بـ${n}.` : `الأكلة لخويك، العب ${n}.`;
-        else if (beat) why = a.c[0] !== led ? `دق بحكم: ${n}.` : `كلها بـ${n}.`;
-        else why = `ما ودك تصرف قوي هنا، ارم ${n}.`;
+        if (B.legal(V.hand, V.trick, K, V.me).length === 1) why = `ليس لديك إلا ${n}.`;
+        else if (B.partner(b.s) === V.me && !beat) why = B.points(a.c, K) >= 10 ? `الأكلة لشريكك، زده أبناطًا بـ${n}.` : `الأكلة لشريكك، العب ${n}.`;
+        else if (beat) why = a.c[0] !== led ? `اقطع بالحكم: ${n}.` : `خذها بـ${n}.`;
+        else why = `لا تصرف ورقة قوية هنا، ارمِ ${n}.`;
       }
     }
     return { a, why };

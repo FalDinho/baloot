@@ -3,7 +3,7 @@
   // مجموع النقاط اللازم لكل مستوى: 2=100، 3=300، 5=1000، 10=4500، 20=19000
   const needOf = l => 50 * l * (l - 1), MAX = 50;
   const levelOf = xp => { let l = 1; while (l < MAX && xp >= needOf(l + 1)) l++; return l; };
-  const TITLES = [[1, 'مبتدئ'], [5, 'لعّيب'], [10, 'حريف'], [15, 'معلم'], [20, 'أسطورة الجلسة']];
+  const TITLES = [[1, 'مبتدئ'], [5, 'لاعب ماهر'], [10, 'محترف'], [15, 'خبير'], [20, 'أسطورة الجلسة']];
   const titleOf = l => TITLES.filter(t => l >= t[0]).pop()[1];
 
   // المظاهر: رقم المستوى اللي يفتحها
@@ -13,10 +13,10 @@
   const KINDS = { av: AV, back: BACK, rug: RUG };
 
   const BADGES = [
-    ['win1', 'أول فوز', 'فز بجلسة كاملة', p => p.wins >= 1], ['win10', 'عشر جلسات', 'فز بعشر جلسات', p => p.wins >= 10], ['win50', 'خمسين جلسة', 'فز بخمسين جلسة', p => p.wins >= 50],
-    ['streak3', 'ثلاث ورا بعض', 'فز بثلاث جلسات متتالية', p => p.best >= 3], ['kab1', 'كبوت', 'خذ كل الأكلات في جولة', p => p.kab >= 1], ['kab10', 'ملك الكبوت', 'عشر جولات كبوت', p => p.kab >= 10],
-    ['sawa5', 'سوا', 'خمس مرات سوا صحيحة', p => p.sawa >= 5], ['qaid1', 'العين الحمرا', 'قيد صحيح على خصمك', p => p.qaid >= 1], ['proj10', 'صاحب مشاريع', 'عشرة مشاريع محسوبة', p => p.proj >= 10],
-    ['four', 'أربعمية', 'مشروع أربع إكك في الصن', p => p.four >= 1], ['gahwa', 'قهوة', 'اكسب جولة قهوة', p => p.gahwa >= 1], ['friend', 'خويك معك', 'فز بجلسة وخويك لاعب حقيقي', p => p.friend >= 1]
+    ['win1', 'أول فوز', 'فز بجلسة كاملة', p => p.wins >= 1], ['win10', 'عشر جلسات', 'فز بعشر جلسات', p => p.wins >= 10], ['win50', 'خمسون جلسة', 'فز بخمسين جلسة', p => p.wins >= 50],
+    ['streak3', 'ثلاث متتالية', 'فز بثلاث جلسات متتالية', p => p.best >= 3], ['kab1', 'كبوت', 'اربح كل الأكلات في جولة', p => p.kab >= 1], ['kab10', 'ملك الكبوت', 'عشر جولات كبوت', p => p.kab >= 10],
+    ['sawa5', 'سوا', 'خمس مرات سوا صحيحة', p => p.sawa >= 5], ['qaid1', 'العين الساهرة', 'قيد صحيح على خصمك', p => p.qaid >= 1], ['proj10', 'صاحب مشاريع', 'عشرة مشاريع محسوبة', p => p.proj >= 10],
+    ['four', 'أربعمئة', 'مشروع أربع إكك في الصن', p => p.four >= 1], ['gahwa', 'قهوة', 'اكسب جولة قهوة', p => p.gahwa >= 1], ['friend', 'شريك النجاح', 'فز بجلسة وشريكك لاعب حقيقي', p => p.friend >= 1]
   ].map(([id, n, how, ok]) => ({ id, n, how, ok }));
 
   const NUM = ['xp', 'matches', 'wins', 'rounds', 'kab', 'sawa', 'qaid', 'proj', 'four', 'gahwa', 'friend', 'streak', 'best'];
@@ -52,7 +52,7 @@
     if (R.gahwa && R.winner === t) p.gahwa++;
     if (R.over !== null) {
       p.matches++;
-      if (R.over === t) { p.wins++; p.streak++; p.best = Math.max(p.best, p.streak); if (c.mate) p.friend++; add(60, 'فزت بالجلسة'); } else { p.streak = 0; add(25, 'كملت الجلسة'); }
+      if (R.over === t) { p.wins++; p.streak++; p.best = Math.max(p.best, p.streak); if (c.mate) p.friend++; add(60, 'فزت بالجلسة'); } else { p.streak = 0; add(25, 'أكملت الجلسة'); }
     }
     const xp = Math.round(why.reduce((a, x) => a + x[1], 0) * (c.people ? 1 : .5)); p.xp += xp;
     const badges = BADGES.filter(b => !p.badges.includes(b.id) && b.ok(p)); p.badges.push(...badges.map(b => b.id));
